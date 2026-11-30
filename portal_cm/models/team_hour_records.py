@@ -168,33 +168,31 @@ class teamHourRecord(models.Model):
             rec_ids = self.env['team.hour.record'].search([('date','<=',delete_date)])
             if rec_ids:
                 self.generate_and_send_report(rec_ids, delete_date)
-                rec_ids.unlink()
 
     @api.model
     def generate_and_send_report(self, rec_ids, delete_date):
-        records = self.browse(rec_ids) if isinstance(rec_ids, (list, tuple)) else rec_ids
+        records = (
+            self.env['team.hour.record'].browse(rec_ids)
+            if isinstance(rec_ids, (list, tuple))
+            else rec_ids
+        )
+        if not records.exists():
+            return
 
         report_ref = 'portal_cm.action_hours_record_cm'
         report_action = self.env.ref(report_ref)
 
-        # Modelo en Python donde está definido get_data
-        report_model = self.env['report.portal_cm.hours_record_cm']  # <-- ajusta al nombre técnico real
-        report_data = report_model.get_data(records.ids)
+        report_model = self.env['report.portal_cm.hours_record_cm']
+        report_data = report_model.get_data(list(records.ids))
 
         pdf_content, _ = report_action._render_qweb_pdf(
             report_ref,
-            res_ids=records.ids,
+            res_ids=list(records.ids),
             data={'data': report_data},
         )
-
-        attachment = self.env['ir.attachment'].create({
-            'name': f"Horas_registradas_{datetime.now().date()}.pdf",
-            'type': 'binary',
-            'datas': base64.b64encode(pdf_content),
-            'mimetype': 'application/pdf',
-            'res_model': 'team.hour.record',
-            'res_id': records[:1].id or False,
-        })
+        if not pdf_content:
+            _logger.warning("El PDF generado está vacío para los registros %s; no se borrarán.", records.ids)
+            return
 
         body = f"""
             <table border="0" cellpadding="0" cellspacing="0" style="padding-top: 16px; background-color: #F1F1F1; font-family: Verdana, Arial, sans-serif; color: #454748; width: 100%; border-collapse: separate;">
@@ -204,7 +202,7 @@ class teamHourRecord(models.Model):
                             <tbody>
                                 <tr>
                                     <td style="font-size: 13px; line-height: 1.5; padding: 8px;">
-                                        A continuación se adjuntan las horas registradas mediante portal a la fecha <strong>{delete_date.date()}</strong>.
+                                        A continuación se adjuntan las horas registradas mediante portal a la fecha <strong>{delete_date}</strong>.
                                         <br/><br/>Saludos,<br/>
                                     </td>
                                 </tr>
@@ -215,10 +213,28 @@ class teamHourRecord(models.Model):
             </table>
         """
 
+        # 1. Crear primero el mail.mail para tener su ID disponible
         mail = self.env['mail.mail'].create({
             'subject': f'Horas registradas al dia {datetime.now().date()}',
             'body_html': body,
             'email_to': 'indira@cmairlines.com',
-            'attachment_ids': [(4, attachment.id)],
         })
+
+        # 2. Crear el adjunto apuntando directamente a mail.mail (no al registro que se va a eliminar)
+        attachment = self.env['ir.attachment'].create({
+            'name': f"Horas_registradas_{datetime.now().date()}.pdf",
+            'type': 'binary',
+            'datas': base64.b64encode(pdf_content),
+            'mimetype': 'application/pdf',
+            'res_model': 'mail.mail',
+            'res_id': mail.id,
+        })
+
+        # 3. Asociar el adjunto al correo usando Command.set / (6, 0, [...])
+        mail.write({
+            'attachment_ids': [(6, 0, [attachment.id])],
+        })
+
+        # 4. Enviar y borrar registros solo si hay adjunto válido
         mail.send()
+        records.unlink()
