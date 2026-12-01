@@ -150,6 +150,17 @@
         </field>
     </record>
 
+    <record id="view_employee_form_inherit_chatter_groups" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.chatter.groups</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//chatter" position="attributes">
+                <attribute name="groups">hr_payroll_cm.manager_rrhh_cm</attribute>
+            </xpath>
+        </field>
+    </record>
+
     <record id="teams_view_form_inherit" model="ir.ui.view">
         <field name="name">teams.form.inherit</field>
         <field name="model">hr.work.teams</field>

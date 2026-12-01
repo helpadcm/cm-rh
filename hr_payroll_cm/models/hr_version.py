@@ -62,53 +62,7 @@ class versionInh(models.Model):
 
             amount = work100_amount + extras_amount
         else:
-            date_from = payslip.date_from
-            date_to = payslip.date_to
-
-            contract_start = self.employee_id.contract_date_start
-            contract_end = self.employee_id.contract_date_end
-
-            # Por defecto, salario completo
-            amount = self.wage
-            if self.employee_id.historical_salaries_ids:
-                salary_historical = self.get_historical_salary(self.employee_id, payslip.date_to)
-                if salary_historical > 0:
-                    amount = salary_historical
-
-            # Verificar si el inicio o final del contrato
-            # están dentro del período de la nómina
-            contract_affects_period = (
-                (contract_start and date_from <= contract_start <= date_to)
-                or
-                (contract_end and date_from <= contract_end <= date_to)
-            )
-
-            if contract_affects_period:
-
-                # Fecha desde la que se debe pagar
-                payment_start = max(
-                    date_from,
-                    contract_start
-                ) if contract_start else date_from
-
-                # Fecha hasta la que se debe pagar
-                payment_end = min(
-                    date_to,
-                    contract_end
-                ) if contract_end else date_to
-                
-                #Si el dia final tiene 31 dias restar un dia
-                if payment_end.day == 31:
-                    payment_end = payment_end - timedelta(days=1)
-
-                # Días trabajados, incluyendo ambos días
-                days_worked = (payment_end - payment_start).days + 1
-
-                # Salario diario usando 30 días
-                daily_amount = (self.wage * 2) / 30
-
-                # Salario proporcional
-                amount = float_round((daily_amount * days_worked), precision_rounding=rounding)
+            amount = self.get_wage(self.employee_id, payslip)
         return amount
 
 
@@ -182,3 +136,57 @@ class versionInh(models.Model):
                     fortnight_amount = line.amount / 2.0
                     break
         return fortnight_amount
+
+    def get_wage(self, employee, payslip):
+        company = self.env.user.company_id
+        precision = company.currency_id.decimal_places or 2
+        rounding = company.currency_id.rounding
+
+        date_from = payslip.date_from
+        date_to = payslip.date_to
+
+        contract_start = employee.contract_date_start
+        contract_end = employee.contract_date_end
+
+        # Por defecto, salario completo
+        amount = self.wage
+        if employee.historical_salaries_ids:
+            salary_historical = self.get_historical_salary(employee, payslip.date_to)
+            if salary_historical > 0:
+                amount = salary_historical
+
+        # Verificar si el inicio o final del contrato
+        # están dentro del período de la nómina
+        contract_affects_period = (
+            (contract_start and date_from <= contract_start <= date_to)
+            or
+            (contract_end and date_from <= contract_end <= date_to)
+        )
+
+        if contract_affects_period:
+
+            # Fecha desde la que se debe pagar
+            payment_start = max(
+                date_from,
+                contract_start
+            ) if contract_start else date_from
+
+            # Fecha hasta la que se debe pagar
+            payment_end = min(
+                date_to,
+                contract_end
+            ) if contract_end else date_to
+            
+            #Si el dia final tiene 31 dias restar un dia
+            if payment_end.day == 31:
+                payment_end = payment_end - timedelta(days=1)
+
+            # Días trabajados, incluyendo ambos días
+            days_worked = (payment_end - payment_start).days + 1
+
+            # Salario diario usando 30 días
+            daily_amount = (self.wage * 2) / 30
+
+            # Salario proporcional
+            amount = float_round((daily_amount * days_worked), precision_rounding=rounding)
+        return amount

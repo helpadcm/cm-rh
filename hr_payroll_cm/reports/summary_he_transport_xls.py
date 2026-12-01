@@ -70,6 +70,8 @@ class summaryHESTXLS(models.AbstractModel):
             sheet.set_column(10, 10, 15)
             sheet.set_column(11, 11, 15)
             sheet.set_column(12, 12, 15)
+            sheet.set_column(13, 13, 15)
+            sheet.set_column(14, 14, 15)
             pos=1
 
             t_total_eh = 0
@@ -81,6 +83,7 @@ class summaryHESTXLS(models.AbstractModel):
             t_total_holiday_extra = 0
             t_total_tb_limit = 0
             t_total_tb_pay = 0
+            t_total_compensatory = 0
             
             title_line = "A" + str(pos) + ":" + "N" + str(pos)
             sheet.merge_range(title_line, period_name  + ' Resumen de HE y Subsidio de Transporte', format216)
@@ -103,6 +106,7 @@ class summaryHESTXLS(models.AbstractModel):
                 sheet.write(pos, 11, _('HE Feriado'), format213)
                 sheet.write(pos, 12, _('ST Limite'), format213)
                 sheet.write(pos, 13, _('Pagar ST'), format213)
+                sheet.write(pos, 14, _('Compensatorio'), format213)
                 pos += 1
                 cont = 1
 
@@ -115,6 +119,7 @@ class summaryHESTXLS(models.AbstractModel):
                 total_holiday_extra = 0
                 total_tb_limit = 0
                 total_tb_pay = 0
+                total_compensatory = 0
 
                 for data in dep.get('values'):
                     sheet.write(pos, 0, cont, format215)
@@ -131,6 +136,7 @@ class summaryHESTXLS(models.AbstractModel):
                     sheet.write_number(pos, 11, data.get('eh_holiday_extra') or 0, format42)
                     sheet.write_number(pos, 12, data.get('tb_limit') or 0, format41)
                     sheet.write_number(pos, 13, data.get('tb_pay') or 0, format42)
+                    sheet.write_number(pos, 14, data.get('compensatory') or 0, format41)
                     total_eh += data.get('limit_eh')
                     total_25 += data.get('eh_25')
                     total_50 += data.get('eh_50')
@@ -140,6 +146,7 @@ class summaryHESTXLS(models.AbstractModel):
                     total_holiday_extra += data.get('eh_holiday_extra')
                     total_tb_limit += data.get('tb_limit')
                     total_tb_pay += data.get('tb_pay')
+                    total_compensatory += data.get('compensatory')
 
                     t_total_eh += data.get('limit_eh')
                     t_total_25 += data.get('eh_25')
@@ -150,6 +157,7 @@ class summaryHESTXLS(models.AbstractModel):
                     t_total_holiday_extra += data.get('eh_holiday_extra')
                     t_total_tb_limit += data.get('tb_limit')
                     t_total_tb_pay += data.get('tb_pay')
+                    t_total_compensatory += data.get('compensatory')
                     pos += 1
                     cont += 1
                 
@@ -164,6 +172,7 @@ class summaryHESTXLS(models.AbstractModel):
                 sheet.write_number(pos, 11, total_holiday_extra, format43)
                 sheet.write_number(pos, 12, total_tb_limit, format43)
                 sheet.write_number(pos, 13, total_tb_pay, format43)
+                sheet.write_number(pos, 14, total_compensatory, format43)
                 pos += 2
             pos += 1
             title_partner = "A" + str(pos + 1) + ":" + "E" + str(pos + 1)
@@ -177,6 +186,7 @@ class summaryHESTXLS(models.AbstractModel):
             sheet.write_number(pos, 11, t_total_holiday_extra, format43)
             sheet.write_number(pos, 12, t_total_tb_limit, format43)
             sheet.write_number(pos, 13, t_total_tb_pay, format43)
+            sheet.write_number(pos, 14, t_total_compensatory, format43)
 
 
     def get_data(self, rec_ids):
@@ -198,6 +208,7 @@ class summaryHESTXLS(models.AbstractModel):
                 'eh_holiday_extra': rec.eh_holiday_extra,
                 'eh_holiday': rec.eh_holiday / 8.0,
                 'tb_limit': rec.tb_limit,
+                'compensatory': rec.aditional_he,
                 'tb_pay': rec.tb_pay,
             }
 
