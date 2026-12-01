@@ -86,7 +86,7 @@ class WizardAccountStatusEmailInherit(models.TransientModel):
         email_wiz = self.env["cm_reports.account.status.email.wizard"].create({
             "email_to": ", ".join(emails_list),
             "email_cc": "marina@cmairlines.com",
-            "subject": f"Estado de cuenta - {date_start_fmt} al {date_to_fmt}",
+            "subject": f"Estado de cuenta - al {date_to_fmt}",
             "body_html": body_html,
             "attachment_ids": [(6, 0, [attachment.id])],
         })
