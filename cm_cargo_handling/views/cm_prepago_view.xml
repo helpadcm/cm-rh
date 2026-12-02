@@ -67,6 +67,7 @@
                                     <field name="amount"/>
                                     <field name="currency_id" options="{'no_create': True, 'no_open': True}" invisible="1"/>
                                 </div>
+                                <!-- <field name="result_pos" readonly="1" force_save="1"/> -->
                             </group>
                             <group>
                                 <field name="payment_date"/>
@@ -89,6 +90,12 @@
                     </sheet>
                     <footer>
                         <button string="Validar" name="post" type="object" class="btn-primary"/>
+                        <!-- <button string="Cobrar en POS" name="action_cobrar_pinpad" type="object" class="btn-primary"/>
+                        <button name="action_anular_pinpad"
+                        string="Anular Transacción POS"
+                        type="object"
+                        class="btn-danger"
+                        icon="fa-ban"/> -->
                         <button string="Cancelar" class="btn-default" special="cancel"/>
                     </footer>
                 </form>

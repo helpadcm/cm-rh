@@ -59,4 +59,9 @@
 		'report/report_reports.xml'
 	],
 	'installable':True,
+# 	'assets': {
+#     'web.assets_backend': [
+#         'cm_cargo_handling/static/src/js/pinpad_service.js',
+#     ],
+# },
 }

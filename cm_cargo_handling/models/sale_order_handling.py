@@ -471,6 +471,9 @@ class saleOrderHandling(models.Model):
             raise ValidationError("La cantidad debe ser mayor de cero")
 
         code = self.product_id.default_code
+        if code in ['110','120'] and self.weight_piece <= 0:
+            raise ValidationError("El peso puedo ser menor o igual a cero.")
+
         if code == '120' and self.weight_piece > 5:
             raise ValidationError("Si el producto seleccionado es PAQUETE el peso permitido es menor que 5 si quiere ingresar un peso mayor debe seleccionar el producto FLETE.")
         elif code == '110' and self.weight_piece <= 5:
