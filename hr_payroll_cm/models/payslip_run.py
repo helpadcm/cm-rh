@@ -1,7 +1,7 @@
 import pytz
 from odoo import models, api, fields
 from odoo.exceptions import UserError, ValidationError
-from datetime import datetime
+from datetime import datetime, time
 from odoo.fields import Domain
 from collections import defaultdict
 

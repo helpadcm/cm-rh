@@ -46,7 +46,7 @@ class ReportCheckList(models.AbstractModel):
                         })
 
                     for line in payslip.worked_days_line_ids:
-                        if line.code != 'WORK100':
+                        if line.code not in ['WORK100', 'OUT']:
                             incomes_hours.append({
                                 'name': line.name,
                                 'number_of_hours': line.number_of_hours,
