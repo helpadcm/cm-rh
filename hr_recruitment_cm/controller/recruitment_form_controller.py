@@ -32,6 +32,7 @@ class RecruitmentPublicForm(http.Controller):
             'city': post.get('city'),
             'address': post.get('address'),
             'immediate_availability': post.get('immediate_availability') == 'on',
+            'schedule_availability': post.get('schedule_availability') == 'on',  
             'negotiable': post.get('negotiable') == 'on',
             'marital_status': post.get('marital_status'),
             'children': post.get('children'),
@@ -66,7 +67,6 @@ class RecruitmentPublicForm(http.Controller):
             'recruitment_source': post.get('recruitment_source'),
             'recruitment_source_other': post.get('recruitment_source_other') if post.get('recruitment_source') == 'other' else False,
          
-            # CORREGIDO AQUÍ: Evaluando 'referral' que es el value del HTML
             'recommender_name': post.get('recommender_name') if post.get('recruitment_source') == 'referral' else False,
         
             'gender': post.get('gender'),

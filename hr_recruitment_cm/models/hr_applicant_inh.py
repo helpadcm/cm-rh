@@ -30,6 +30,9 @@ class HrApplicantInh(models.Model):
 
     identity = fields.Char(string="Identidad")
     immediate_availability = fields.Boolean(string="Disponibilidad Inmediata")
+
+    schedule_availability = fields.Boolean(string="Disponibilidad de Horarios")
+
     birthday = fields.Date(string="Fecha de Nacimiento")
     age = fields.Integer(string="Edad")
     negotiable = fields.Boolean(string="Negociable")

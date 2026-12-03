@@ -52,11 +52,14 @@
                             </tr>
                             <tr>
                                 <td style="" colspan="2"><strong>Aspiración salarial (Especificar en números) - Negociable (SI / NO)</strong></td>
-                                <td style="">Disponibilidad Inmediata (SI / NO)</td>
+                                <td style=""><strong>Disponibilidad (SI / NO)</strong></td>
                             </tr>
                             <tr>
                                 <td style="" class="answer" colspan="2"><span t-esc="'{:,.2f}'.format(o.salary_expected)"/> <t t-if="o.negotiable">(Negociable)</t> <t t-if="not o.negotiable">(No negociable)</t></td>
-                                <td style="" class="answer"><t t-if="o.immediate_availability">SI</t> <t t-if="not o.immediate_availability">NO</t></td>
+                                <td style="" class="answer">
+                                    Inmediata: <t t-if="o.immediate_availability">SI</t><t t-if="not o.immediate_availability">NO</t> | 
+                                    Horarios: <t t-if="o.schedule_availability">SI</t><t t-if="not o.schedule_availability">NO</t>
+                                </td>
                             </tr>
                             <tr>
                                 <td style="">Fecha de nacimiento</td>
@@ -278,6 +281,9 @@
                                     <span t-field="o.recruitment_source"/>
                                     <t t-if="o.recruitment_source == 'other'">
                                         (<span t-field="o.recruitment_source_other"/>)
+                                    </t>
+                                    <t t-if="o.recruitment_source == 'referral'">
+                                        (<span t-field="o.recommender_name"/>)
                                     </t>
                                 </td>
                             </tr>

@@ -52,6 +52,13 @@
                                 <field name="city" />
                             </group>
                             <group>
+                                <field name="schedule_availability"/>
+                                <field name="age" readonly="1" force_save="1"/>
+                                <field name="email_from" />
+                                <field name="city" />
+                            </group>
+
+                            <group>
                                 <field name="availability" />
                                 <field name="partner_phone" />
                                 
