@@ -48,6 +48,8 @@ class ReportGeneralLedger(models.AbstractModel):
                 init_wheres.append(init_where_clause.strip())
             init_filters = " AND ".join(init_wheres)
             filters = init_filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
+            if partner_ids:
+                filters += " AND l.partner_id IN %s"
             stament1=""
             stament2=""
             stament3=""
@@ -90,6 +92,8 @@ class ReportGeneralLedger(models.AbstractModel):
                 {stament2}
                 WHERE l.account_id IN %s""" + filters + f""" GROUP BY l.account_id, c.symbol {stament3}""")
             params = (tuple(accounts.ids),) + tuple(init_where_params)
+            if partner_ids:
+                params += (tuple(partner_ids.ids),)
             cr.execute(sql, params)
             for row in cr.dictfetchall():
                 # move_lines[row.pop('account_id')].append(row)
@@ -111,6 +115,8 @@ class ReportGeneralLedger(models.AbstractModel):
             wheres.append(where_clause.strip())
         filters = " AND ".join(wheres)
         filters = filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
+        if partner_ids:
+            filters += " AND l.partner_id IN %s"
 
         # Get move lines base on sql query and Calculate the total balance of move lines
         sql = ('''SELECT l.id AS lid, l.account_id AS account_id, 
@@ -144,6 +150,8 @@ class ReportGeneralLedger(models.AbstractModel):
             l.account_id, l.date, j.code, l.currency_id, l.amount_currency, 
             l.ref, l.name, m.name, c.symbol, p.name, aaa.id, budget.name ORDER BY ''' + sql_sort)
         params = (tuple(accounts.ids),) + tuple(where_params)
+        if partner_ids:
+            params += (tuple(partner_ids.ids),)
         cr.execute(sql, params)
 
         for row in cr.dictfetchall():
@@ -267,7 +275,7 @@ class ReportGeneralLedger(models.AbstractModel):
             partner_ids = self.env['res.partner'].search(
                 [('id', 'in', data['form']['partner_ids'])])
 
-        if model == 'account.account':
+        if model == 'account.account' and not data['form'].get('account_ids'):
             accounts = docs
         else:
             domain = []
