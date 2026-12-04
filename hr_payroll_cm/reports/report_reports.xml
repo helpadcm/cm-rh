@@ -44,6 +44,15 @@
         <field name="binding_model_id" ref="hr_payroll.model_hr_payslip_run"/>
     </record>
 
+    <record id="action_13avo_14avo_cm_xlsx" model="ir.actions.report">
+        <field name="name">Formato 13avo y 14avo XLSX</field>
+        <field name="model">hr.payslip.run</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">hr_payroll_cm.report_13avo_14avo_cm_xlsx</field>
+        <field name="report_file">hr_payroll_cm.report_13avo_14avo_cm_xlsx</field>
+        <field name="binding_model_id" ref="hr_payroll.model_hr_payslip_run"/>
+    </record>
+
     <record id="action_employee_payslip_xlsx" model="ir.actions.report">
         <field name="name">Resumen Nominas Empleado XLSX</field>
         <field name="model">hr.payslip</field>
