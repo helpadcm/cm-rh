@@ -9,6 +9,7 @@ class othersRequests(models.Model):
     _name = 'rrhh.others.requests'
     _inherit = ['mail.thread','mail.activity.mixin']
     _description = "Otras Solicitudes"
+    _order = 'name desc'
 
     @api.model
     def _default_date(self):
@@ -115,7 +116,7 @@ class othersRequests(models.Model):
                 if sequence_id:
                     self.name = sequence_id.next_by_id()
                     
-            employee_noti_id = self.env['hr.employee'].sudo().search([('notify_validate_turns','=',True)])
+            employee_noti_id = self.env['hr.employee'].sudo().search([('notify_validate_turns','=',True),('company_id','=',self.company_id.id)],limit=1)
             if employee_noti_id:
                 if self.business_type == 'hotel':
                     request_type = 'Cotizacion de Hotel'

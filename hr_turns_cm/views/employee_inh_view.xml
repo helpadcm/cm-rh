@@ -4,9 +4,9 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
-            <field name="pin" position="before">
+            <group name="user" position="inside">
                 <field name="notify_validate_turns"/>
-            </field>
+            </group>
             <field name="registration_number" position="after">
                 <field name="weekend_hours"/>
             </field>
