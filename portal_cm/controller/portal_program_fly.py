@@ -245,11 +245,11 @@ class CustomPortalAbsences(http.Controller):
         if validated:
             if exit_only or open_back:
                 if exit_only:
-                    vals.update({'fly_exit_route_id': exit_route_id, 'exit_only': True, 'initial_date': date_from, 'exit_date': date_from})
+                    vals.update({'fly_exit_route_id': int(exit_route_id), 'exit_only': True, 'initial_date': date_from, 'exit_date': date_from})
                 if open_back:
-                    vals.update({'fly_exit_route_id': exit_route_id, 'fly_return_route_id': return_route_id, 'open_back': True, 'initial_date': date_from, 'exit_date': date_from})
+                    vals.update({'fly_exit_route_id': int(exit_route_id), 'fly_return_route_id': int(return_route_id), 'open_back': True, 'initial_date': date_from, 'exit_date': date_from})
             else:
-                vals.update({'fly_exit_route_id': exit_route_id, 'fly_return_route_id': return_route_id, 'initial_date': date_from, 'exit_date': date_to})
+                vals.update({'fly_exit_route_id': int(exit_route_id), 'fly_return_route_id': int(return_route_id), 'initial_date': date_from, 'exit_date': date_to})
             
             vals.update({'char_date_from': self.convert_date(date_from), 'char_date_to': self.convert_date(date_to)})
             leave_id = request.env['rrhh.others.requests'].sudo().create(vals)
