@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="0">
-    <!-- ############################  CATEGORY  ######################################## -->
-         <record model="ir.module.category" id="category_email_signatures">
+        <!-- ############################  CATEGORY  ######################################## -->
+        <record model="ir.module.category" id="category_email_signatures">
             <field name="name">Firma de correo</field>
             <field name="description">Permisos para generacion de firmas de correo.</field>
             <field name="sequence">20</field>
@@ -23,6 +23,13 @@
             <field name="sequence">25</field>
         </record>
 
+        <!-- Privilegio para Activos TH dentro de RRHH CM -->
+        <record id="privilege_activos_th" model="res.groups.privilege">
+            <field name="name">Activos TH</field>
+            <field name="category_id" ref="hr_payroll_cm.rrhh_cm_category"/>
+            <field name="sequence">90</field>
+        </record>
+
         <!-- ############################  GROUPS  ######################################## -->
 
         <record id="manager_digital_sign_cm" model="res.groups">
@@ -39,6 +46,25 @@
         <record id="group_employee_exit_survey_manager" model="res.groups">
             <field name="name">Enviar Entrevista de Salida</field>
             <field name="privilege_id" ref="privilege_exit_survey"/>
+        </record>
+
+        <!-- Grupos de Activos TH: Usuario, Usuario TH y Administrador -->
+        <record id="group_activos_th_user" model="res.groups">
+            <field name="name">Usuario</field>
+            <field name="privilege_id" ref="privilege_activos_th"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_activos_th_th_user" model="res.groups">
+            <field name="name">Usuario TH</field>
+            <field name="privilege_id" ref="privilege_activos_th"/>
+            <field name="implied_ids" eval="[(4, ref('group_activos_th_user'))]"/>
+        </record>
+
+        <record id="group_activos_th_admin" model="res.groups">
+            <field name="name">Administrador</field>
+            <field name="privilege_id" ref="privilege_activos_th"/>
+            <field name="implied_ids" eval="[(4, ref('group_activos_th_th_user'))]"/>
         </record>
 
     </data>

@@ -11,3 +11,7 @@ hr_employee_cm.access_digital_sign_conf,access_digital_sign_conf,hr_employee_cm.
 hr_employee_cm.access_send_survey,access_send_survey,hr_employee_cm.model_send_survey,base.group_user,1,1,1,1
 
 access_employee_exit_survey_user,access.employee.exit.survey.user,model_employee_exit_survey,hr.group_hr_user,1,1,1,1
+access_hr_recepcion_activo_user,hr.recepcion.activo.user,model_hr_recepcion_activo,base.group_user,1,1,1,1
+access_hr_recepcion_activo_line_user,hr.recepcion.activo.line.user,model_hr_recepcion_activo_line,base.group_user,1,1,1,1
+access_hr_entrega_activo_user,access.hr.entrega.activo.user,model_hr_entrega_activo,base.group_user,1,1,1,1
+access_hr_entrega_activo_line_user,access.hr.entrega.activo.line.user,model_hr_entrega_activo_line,base.group_user,1,1,1,1

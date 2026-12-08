@@ -4,4 +4,6 @@ from . import employee_public
 from . import digital_sign_creator
 from . import hr_employee
 from . import employee_exit_survey
-
+from . import hr_recepcion_activo
+from . import hr_entrega_activo
+from . import product_template

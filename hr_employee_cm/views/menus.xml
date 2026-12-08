@@ -39,4 +39,24 @@
               parent="menu_employee_interview_category"
               action="action_employee_exit_survey"
               sequence="10"/>
-</odoo>
+ <!-- MENÚS DE ACTIVOS (ENTREGA / RECEPCIÓN)    -->
+    <!-- ========================================== -->
+   <menuitem id="menu_hr_activos_root"
+              name="Activos"
+              parent="hr.menu_hr_root"
+              groups="hr_employee_cm.group_activos_th_user,hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"
+              sequence="25"/>
+
+    <menuitem id="menu_entrega_activos"
+              name="Entrega Activos"
+              parent="menu_hr_activos_root"
+              action="action_entrega_activos"
+              groups="hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"
+              sequence="10"/>
+
+    <menuitem id="menu_recepcion_activos"
+              name="Recepcion Activos"
+              parent="menu_hr_activos_root"
+              action="action_recepcion_activos"
+              sequence="20"/>
+</odoo>             

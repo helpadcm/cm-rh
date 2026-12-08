@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-
-
     <!-- PLANTILLA QWeb: UNIFORME -->
     <template id="report_indumentaria_document">
         <t t-call="web.html_container">
@@ -66,7 +64,8 @@
                     </p>
 
                     <!-- TABLA DE ARTÍCULOS -->
-                    <t t-set="uniforme_lines" t-value="o.indumentaria_line_ids.filtered(lambda l: l.tipo_activo == 'uniforme')"/>
+                    <t t-set="u_prod_ids" t-value="env.context.get('uniforme_product_ids') or []"/>
+                    <t t-set="uniforme_lines" t-value="o.indumentaria_line_ids.filtered(lambda l: l.tipo_activo == 'uniforme' and (not u_prod_ids or l.product_id.id in u_prod_ids))"/>
                     <t t-set="has_reposicion" t-value="any(line.fecha_reposicion for line in uniforme_lines)"/>
 
                     <table class="table table-bordered" style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
@@ -207,7 +206,7 @@
                             <span style="border-bottom: 1px solid #000; display: inline-block; width: calc(100% - 180px); padding-left: 5px;">
                                 <span t-field="o.department_id.name"/>
                                 <t t-if="o.branch_id">
-                                    - <span t-field="o.branch_id.name"/>
+- <span t-field="o.branch_id.name"/>
                                 </t>
                             </span>
                         </div>
@@ -218,7 +217,8 @@
                     </h5>
 
                     <!-- 3. TABLA DE ARTÍCULOS EPP -->
-                    <t t-set="epp_lines" t-value="o.indumentaria_line_ids.filtered(lambda l: l.tipo_activo == 'epp')"/>
+                    <t t-set="e_prod_ids" t-value="env.context.get('epp_product_ids') or []"/>
+                    <t t-set="epp_lines" t-value="o.indumentaria_line_ids.filtered(lambda l: l.tipo_activo == 'epp' and (not e_prod_ids or l.product_id.id in e_prod_ids))"/>
                     <t t-set="has_epp_reposicion" t-value="any(line.fecha_reposicion for line in epp_lines)"/>
 
                     <table class="table table-bordered" style="width: 100%; border-collapse: collapse; margin-bottom: 15px;">
