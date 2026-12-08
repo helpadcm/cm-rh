@@ -135,10 +135,13 @@ class cancelHosting(models.TransientModel):
 
             mail = self.env['mail.mail'].sudo().create({
                 'subject': f"Solicitud de cancelacion hospedaje",
+                'model': self.req_id._name,
+                'res_id': self.req_id.id,
                 'body_html': body,
                 'email_from': self.req_id.assign_to_id.user_id.login,
                 'email_to': 'esevilla@cmairlines.com',
                 'email_cc': 'rosa@cmairlines.com',
+                'reply_to': self.req_id.assign_to_id.user_id.login
             })
             mail.send()
 

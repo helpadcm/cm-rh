@@ -451,11 +451,14 @@ class expensesRequest(models.Model):
         """
 
         mail = self.env['mail.mail'].sudo().create({
-            'subject': f"Solicitud de hospedaje creada",
+            'subject': f"Solicitud de hospedaje creada test",
+            'model': self._name,
+            'res_id': self.id,
             'body_html': body,
             'email_from': self.assign_to_id.user_id.login,
             'email_to': 'esevilla@cmairlines.com',
             'email_cc': 'rosa@cmairlines.com',
+            'reply_to': self.assign_to_id.user_id.login
         })
         mail.send()
 

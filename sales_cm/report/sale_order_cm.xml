@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="report_cotizacion_cm_document">
-        <t t-call="web.basic_layout">
-            <head>
-                <meta charset="utf-8"/>
-            </head>
-            <t t-foreach="docs" t-as="doc">
-                <div class="page" style="font-family: Arial, sans-serif; font-size: 11px; color: #333;">
+        <t t-foreach="docs" t-as="doc">
+            <t t-call="web.basic_layout">
+                <head>
+                    <meta charset="utf-8"/>
+                </head>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 11px; color: #333;">
                     
                     <!-- Estilos inline para garantizar formato en PDF (wkhtmltopdf) -->
                     <style type="text/css">
