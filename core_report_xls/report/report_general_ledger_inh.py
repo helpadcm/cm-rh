@@ -309,6 +309,7 @@ class ReportGeneralLedger(models.AbstractModel):
     @api.model
     def merge_move(self, move_lines, initmove_lines, group_ledger, init_balance, consolidate):
         res = []
+        amount_analytic = 0
         if not group_ledger:
             res = initmove_lines + move_lines
         
@@ -320,74 +321,89 @@ class ReportGeneralLedger(models.AbstractModel):
                 init_deb = 0.0
                 init_cre = 0.0
                 amount_currency = 0.0
+                amount_analytic = 0.0
                 lname = ''
                 pname = partner.name
                 if not partner.id:
-                    pname =_('Without Partner')
+                    pname = _('Without Partner')
                 for initfil in inifilters:
-                    init_cre = initfil.get('credit',0.0)
-                    init_deb = initfil.get('debit',0.0)
-                    amount_currency = initfil.get('amount_currency',0.0)
-                    init_bal = init_deb - init_cre
-                    lname = initfil.get('lname','')
-                line = self.init_data(init_bal, init_deb, init_cre, partner.id, None, None, pname, lname, amount_currency)
+                    init_cre += initfil.get('credit', 0.0)
+                    init_deb += initfil.get('debit', 0.0)
+                    amount_analytic += float(initfil.get('balance_analytic') or 0.0)
+                    amount_currency = initfil.get('amount_currency', 0.0)
+                    lname = initfil.get('lname', '')
+                init_bal = init_deb - init_cre
+                line = self.init_data(
+                    init_bal, init_deb, init_cre, partner.id, None, None,
+                    pname, lname, amount_currency, amount_analytic
+                )
                 res.append(line)
+
                 filters = filter(lambda line: line['partner_id'] == partner.id, move_lines)
                 bal = init_bal
                 for fil in filters:
-                    bal += fil.get('debit',0.0)-fil.get('credit',0.0)
+                    bal += fil.get('debit', 0.0) - fil.get('credit', 0.0)
+                    amount_analytic += float(fil.get('analytic_amount') or 0.0)
                     fil['balance'] = bal
                     res.append(fil)
-                res.append(self.sum_total(bal,partner.id,None,None))
+
+                res.append(self.sum_total(bal, partner.id, None, None, amount_analytic))
+                
         if group_ledger == 'analytic':
-            analytic_ids=list(set(map(lambda line: line.get('analytic_id'), move_lines+initmove_lines)))
-            for analytic in self.env.get('account.analytic.account').browse(analytic_ids):
-                inifilters= filter(lambda line: line['analytic_id'] == analytic.id, initmove_lines)
+            analytic_ids = list(set(map(lambda line: line.get('analytic_id'), move_lines + initmove_lines)))
+            for analytic in self.env['account.analytic.account'].browse(analytic_ids):
+                inifilters = filter(lambda line: line['analytic_id'] == analytic.id, initmove_lines)
                 init_bal = 0.0
                 init_deb = 0.0
                 init_cre = 0.0
                 amount_currency = 0.0
+                amount_analytic = 0.0
                 lname = ''
                 pname = analytic.name
                 if not analytic.id:
-                    pname=_('Sin Analitica')
+                    pname = _('Sin Analitica')
                 for initfil in inifilters:
-                    if pname != 'Sin Analitica':
+                    if analytic.id:
                         if initfil.get('debit') != 0 and initfil.get('credit') == 0:
-                            init_deb += abs(initfil.get('balance_analytic', 0))
-
+                            init_deb += abs(initfil.get('balance_analytic', 0.0))
                         if initfil.get('credit') != 0 and initfil.get('debit') == 0:
-                            init_cre += abs(initfil.get('balance_analytic', 0))
-                        # amount_currency = abs(initfil.get('amount_currency', 0))
+                            init_cre += abs(initfil.get('balance_analytic', 0.0))
                     else:
-                        init_cre += initfil.get('credit',0.0)
-                        init_deb += initfil.get('debit',0.0)
-                    amount_currency = initfil.get('amount_currency',0.0)
-                    lname = initfil.get('lname','')
+                        init_cre += initfil.get('credit', 0.0)
+                        init_deb += initfil.get('debit', 0.0)
+                    amount_analytic += float(initfil.get('balance_analytic') or 0.0)
+                    amount_currency = initfil.get('amount_currency', 0.0)
+                    lname = initfil.get('lname', '')
                 init_bal = init_deb - init_cre
-                line = self.init_data(init_bal, init_deb, init_cre, None, analytic.id, None, pname, lname, amount_currency)
+                line = self.init_data(
+                    init_bal, init_deb, init_cre, None, analytic.id, None,
+                    pname, lname, amount_currency, amount_analytic
+                )
                 res.append(line)
-                filters= filter(lambda line: line['analytic_id'] == analytic.id, move_lines)
+
+                filters = filter(lambda line: line['analytic_id'] == analytic.id, move_lines)
                 bal = init_bal
                 for fil in filters:
-                    if pname != 'Sin Analitica':
+                    if analytic.id:
                         if fil.get('debit') != 0 and fil.get('credit') == 0:
-                            fil['debit'] = abs(fil.get('analytic_amount'))
-
+                            fil['debit'] = abs(fil.get('analytic_amount', 0.0))
                         if fil.get('credit') != 0 and fil.get('debit') == 0:
-                            fil['credit'] = abs(fil.get('analytic_amount'))
+                            fil['credit'] = abs(fil.get('analytic_amount', 0.0))
 
                     if fil.get('currency_code') == 'L':
-                        fil['amount_currency'] = abs(fil.get('analytic_amount'))
-                    bal += fil.get('debit',0.0)-fil.get('credit',0.0)
+                        fil['amount_currency'] = abs(fil.get('analytic_amount', 0.0))
+
+                    bal += fil.get('debit', 0.0) - fil.get('credit', 0.0)
+                    amount_analytic += float(fil.get('analytic_amount') or 0.0)
                     fil['balance'] = bal
                     res.append(fil)
-                res.append(self.sum_total(bal,None,analytic.id,None))
 
+                res.append(self.sum_total(bal, None, analytic.id, None, amount_analytic))
+        # print (a)
         return res
 
     @api.model
-    def init_data(self, bal, deb, cre, partner_id, analytic_id, account_id, name, lname, amount_currency):
+    def init_data(self, bal, deb, cre, partner_id, analytic_id, account_id, name, lname, amount_currency, amount_analytic):
         res={	
             'lid': 0, 
             'lpartner_id': '', 
@@ -406,13 +422,14 @@ class ReportGeneralLedger(models.AbstractModel):
             'currency_code': None, 
             'lref': '', 
             'amount_currency': amount_currency, 
+            'amount_analytic': amount_analytic,
             'balance': bal,
             'invoice_number': '', 
             'lcode': '', 'ldate': ''}
         return res
 
     @api.model
-    def sum_total(self, bal, partner_id, analytic_id, account_id):
+    def sum_total(self, bal, partner_id, analytic_id, account_id, amount_analytic):
         res={	'lid': -1, 
             'lpartner_id': '', 
             'partner_id': partner_id, 
@@ -430,6 +447,7 @@ class ReportGeneralLedger(models.AbstractModel):
             'currency_code': None, 
             'lref': '', 
             'amount_currency': 0.0, 
+            'amount_analytic': amount_analytic, 
             'balance': bal,
             'invoice_number': '', 
             'lcode': '', 'ldate': ''}
