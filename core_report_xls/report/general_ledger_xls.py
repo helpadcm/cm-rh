@@ -204,7 +204,7 @@ class GeneralLegderReport(models.AbstractModel):
         # CUENTAS Y LINEAS DE CUENTA
         for account in xlines.get('Accounts', []):
             account_analytic_total = sum(
-                float(abs(l.get('analytic_amount')) or 0.0)
+                abs(float(l.get('analytic_amount') or 0.0))
                 for l in account.get('move_lines', [])
                 if l.get('lid') not in (-1, 0)
             )
@@ -259,7 +259,7 @@ class GeneralLegderReport(models.AbstractModel):
                     sheet.write(pos, 7, line['move_name'], format211)
                     sheet.write(pos, 8, line['lname'], format211)
                     if xlines.get('init_balance') == 1:
-                        sheet.write_number(pos, 9, abs(line['analytic_amount']), format411)
+                        sheet.write_number(pos, 9, abs(float(line.get('amount_analytic', line.get('balance_analytic')) or 0.0)), format411)
                         sheet.write_number(pos, 10, line['debit'], format411)
                         sheet.write_number(pos, 11, line['credit'], format411)
                         sheet.write_number(pos, 12, line['balance'], format411)
