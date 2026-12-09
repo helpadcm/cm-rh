@@ -99,7 +99,8 @@ class settlementExpensesCont(http.Controller):
 
             budget_account_id = False
             if product_id:
-                budget_account_id = request.env['account.budget.account'].search([('process_id','=',rec_request_id.process_id.id),('category_expense_id','=',product_id.id)])
+                # Si hay varias cuentas para el proceso y la categoría, se toma la más antigua.
+                budget_account_id = request.env['account.budget.account'].search([('process_id','=',rec_request_id.process_id.id),('category_expense_id','=',product_id.id)], order='id asc', limit=1)
                 if budget_account_id:
                     budget_account_id = budget_account_id.id
                 else:

@@ -167,7 +167,8 @@ class expensesInh(models.Model):
 
         if self.process_id:
             if self.product_id:
-                budget_account_id = self.env['account.budget.account'].search([('process_id','=',self.process_id.id),('category_expense_id','=',self.product_id.id)])
+                # Si hay varias cuentas para el proceso y la categoría, se toma la más antigua.
+                budget_account_id = self.env['account.budget.account'].search([('process_id','=',self.process_id.id),('category_expense_id','=',self.product_id.id)], order='id asc', limit=1)
                 if budget_account_id:
                     self.budget_account_id = budget_account_id.id
                 else:
