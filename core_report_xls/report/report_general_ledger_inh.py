@@ -72,6 +72,7 @@ class ReportGeneralLedger(models.AbstractModel):
                 COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit), 0) as balance
                 {stament1},
                 '' AS lpartner_id,\
+                '' AS analytic_account_id,\
                 MIN(l.ref) AS lref,
                 '' AS move_name, '' AS move_id, c.symbol AS currency_code,\
                 NULL AS currency_id,\
@@ -407,6 +408,7 @@ class ReportGeneralLedger(models.AbstractModel):
         res={	
             'lid': 0, 
             'lpartner_id': '', 
+            'analytic_account_id': '',
             'partner_id': partner_id, 
             'analytic_id': analytic_id,
             'account_id': account_id,     		
@@ -432,6 +434,7 @@ class ReportGeneralLedger(models.AbstractModel):
     def sum_total(self, bal, partner_id, analytic_id, account_id, amount_analytic):
         res={	'lid': -1, 
             'lpartner_id': '', 
+            'analytic_account_id': '',
             'partner_id': partner_id, 
             'analytic_id':analytic_id,
             'account_id': account_id,     		
