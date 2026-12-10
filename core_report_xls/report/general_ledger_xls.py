@@ -192,23 +192,17 @@ class GeneralLegderReport(models.AbstractModel):
         sheet.write(pos, 6, _('Ref'), format211)
         sheet.write(pos, 7, _('Movimiento'), format211)
         sheet.write(pos, 8, _('Etiqueta'), format211)
-        sheet.write(pos, 9, _('Monto Analitica'), format211)
-        sheet.write(pos, 10, _('Debito'), format211)
-        sheet.write(pos, 11, _('Credito'), format211)
-        sheet.write(pos, 12, _('Saldo'), format211)
+        # sheet.write(pos, 9, _('Monto Analitica'), format211)
+        sheet.write(pos, 9, _('Debito'), format211)
+        sheet.write(pos, 10, _('Credito'), format211)
+        sheet.write(pos, 11, _('Saldo'), format211)
 
         if self.env.user.has_group('base.group_multi_currency'):
-            sheet.write(pos, 13, _('Moneda'), format211)
+            sheet.write(pos, 12, _('Moneda'), format211)
 
         pos += 1
         # CUENTAS Y LINEAS DE CUENTA
         for account in xlines.get('Accounts', []):
-            account_analytic_total = sum(
-                float(abs(l.get('analytic_amount')) or 0.0)
-                for l in account.get('move_lines', [])
-                if l.get('lid') not in (-1, 0)
-            )
-
             sheet.write(pos, 0, account.get('code'), format211)
             sheet.write(pos, 3, account.get('name'), format211)
             sheet.write(pos, 2, '', format211)
@@ -216,12 +210,12 @@ class GeneralLegderReport(models.AbstractModel):
             sheet.write(pos, 4, '', format211)
             sheet.write(pos, 5, '', format211)
             sheet.write(pos, 6, '', format211)
-            sheet.write_number(pos, 9, account_analytic_total, format411)
-            sheet.write_number(pos, 10, float(account['debit']), format411)
-            sheet.write_number(pos, 11, float(account['credit']), format411)
-            sheet.write_number(pos, 12, float(account['balance']), format411)
+            # sheet.write_number(pos, 9, 0, format411)
+            sheet.write_number(pos, 9, float(account['debit']), format411)
+            sheet.write_number(pos, 10, float(account['credit']), format411)
+            sheet.write_number(pos, 11, float(account['balance']), format411)
             if self.env.user.has_group('base.group_multi_currency'):
-                sheet.write_number(pos, 13, account.get('amount_currency') or 0, format42)
+                sheet.write_number(pos, 12, account.get('amount_currency') or 0, format42)
                 sheet.write(pos, 13, account.get('currency_code'), format211)
             pos += 1
 
@@ -240,16 +234,15 @@ class GeneralLegderReport(models.AbstractModel):
                     sheet.write(pos, 6, line['lref'], format21)
                     sheet.write(pos, 7, line['move_name'], format21)
                     sheet.write(pos, 8, line['lname'], format21)
-                    sheet.write_number(pos, 9, abs(line['analytic_amount']), format41)
-                    sheet.write_number(pos, 10, line['debit'], format41)
-                    sheet.write_number(pos, 11, line['credit'], format41)
-                    sheet.write_number(pos, 12, line['balance'], format41)
+                    # sheet.write_number(pos, 9, abs(line['analytic_amount']), format41)
+                    sheet.write_number(pos, 9, line['debit'], format41)
+                    sheet.write_number(pos, 10, line['credit'], format41)
+                    sheet.write_number(pos, 11, line['balance'], format41)
                     if self.env.user.has_group('base.group_multi_currency'):
-                        sheet.write_number(pos, 13, line.get('amount_currency'), format43)
-                        sheet.write(pos, 14, line.get('currency_code'), format21)
+                        sheet.write_number(pos, 12, line.get('amount_currency'), format43)
+                        sheet.write(pos, 13, line.get('currency_code'), format21)
 
                 if line['lid'] == 0:
-                    analytic_val = float(line.get('analytic_amount') if line.get('analytic_amount'):
                     # negrita
                     sheet.write(pos, 1, line['ldate'], format211)
                     sheet.write(pos, 2, line['lcode'], format211)
@@ -260,13 +253,13 @@ class GeneralLegderReport(models.AbstractModel):
                     sheet.write(pos, 7, line['move_name'], format211)
                     sheet.write(pos, 8, line['lname'], format211)
                     if xlines.get('init_balance') == 1:
-                        sheet.write_number(pos, 9, abs(analytic_val), format411)
-                        sheet.write_number(pos, 10, line['debit'], format411)
-                        sheet.write_number(pos, 11, line['credit'], format411)
-                        sheet.write_number(pos, 12, line['balance'], format411)
+                        # sheet.write_number(pos, 9, 0, format411)
+                        sheet.write_number(pos, 9, line['debit'], format411)
+                        sheet.write_number(pos, 10, line['credit'], format411)
+                        sheet.write_number(pos, 11, line['balance'], format411)
                         if self.env.user.has_group('base.group_multi_currency'):
-                            sheet.write_number(pos, 13, line.get('amount_currency'), format42)
-                            sheet.write(pos, 14, line.get('currency_code'), format211)
+                            sheet.write_number(pos, 12, line.get('amount_currency'), format42)
+                            sheet.write(pos, 13, line.get('currency_code'), format211)
 
                 if line['lid'] == -1:
                     # negrita
@@ -278,12 +271,12 @@ class GeneralLegderReport(models.AbstractModel):
                     sheet.write(pos, 6, line['lref'], format211)
                     sheet.write(pos, 7, line['move_name'], format211)
                     sheet.write(pos, 8, line['lname'], format211)
-                    sheet.write_number(pos, 9, abs(float(line.get('amount_analytic') or 0.0)), format411)
-                    sheet.write_number(pos, 10, line['debit'], format411)
-                    sheet.write_number(pos, 11, line['credit'], format411)
-                    sheet.write_number(pos, 12, line['balance'], format411)
+                    # sheet.write_number(pos, 9, 0, format411)
+                    sheet.write_number(pos, 9, line['debit'], format411)
+                    sheet.write_number(pos, 10, line['credit'], format411)
+                    sheet.write_number(pos, 11, line['balance'], format411)
                     if self.env.user.has_group('base.group_multi_currency'):
-                        sheet.write_number(pos, 13, line.get('amount_currency'), format42)
-                        sheet.write(pos, 14, line.get('currency_code'), format211)
+                        sheet.write_number(pos, 12, line.get('amount_currency'), format42)
+                        sheet.write(pos, 13, line.get('currency_code'), format211)
 
                 pos += 1
