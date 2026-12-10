@@ -23,3 +23,4 @@ cm_aff.access_aff_supplies,access_aff_supplies,cm_aff.model_aff_supplies,base.gr
 cm_aff.access_cost_supplies_line,access_cost_supplies_line,cm_aff.model_cost_supplies_line,base.group_user,1,1,1,1
 cm_aff.access_aff_suppliers,access_aff_suppliers,cm_aff.model_aff_suppliers,base.group_user,1,1,1,1
 cm_aff.access_cost_suppliers_line,access_cost_suppliers_line,cm_aff.model_cost_suppliers_line,base.group_user,1,1,1,1
+cm_aff.access_aff_cost_sheets_custom_report,access_aff_cost_sheets_custom_report,cm_aff.model_aff_cost_sheets_custom_report,base.group_user,1,1,1,1

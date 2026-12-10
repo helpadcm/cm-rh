@@ -249,6 +249,7 @@ class GeneralLegderReport(models.AbstractModel):
                         sheet.write(pos, 14, line.get('currency_code'), format21)
 
                 if line['lid'] == 0:
+                    analytic_val = float(line.get('analytic_amount') if line.get('analytic_amount'):
                     # negrita
                     sheet.write(pos, 1, line['ldate'], format211)
                     sheet.write(pos, 2, line['lcode'], format211)
@@ -259,7 +260,7 @@ class GeneralLegderReport(models.AbstractModel):
                     sheet.write(pos, 7, line['move_name'], format211)
                     sheet.write(pos, 8, line['lname'], format211)
                     if xlines.get('init_balance') == 1:
-                        sheet.write_number(pos, 9, abs(line['analytic_amount']), format411)
+                        sheet.write_number(pos, 9, abs(analytic_val), format411)
                         sheet.write_number(pos, 10, line['debit'], format411)
                         sheet.write_number(pos, 11, line['credit'], format411)
                         sheet.write_number(pos, 12, line['balance'], format411)

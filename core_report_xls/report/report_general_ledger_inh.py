@@ -67,6 +67,7 @@ class ReportGeneralLedger(models.AbstractModel):
                 MIN(fan.analytic_account) AS analytic_name,
                 'Initial Balance' AS lname,
                 COALESCE(SUM(aal.amount), 0.0) AS balance_analytic,
+                COALESCE(SUM(aal.amount), 0.0) AS analytic_amount,
                 COALESCE(SUM(l.debit),0.0) AS debit, 
                 COALESCE(SUM(l.credit),0.0) AS credit, 
                 COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit), 0) as balance
@@ -348,7 +349,7 @@ class ReportGeneralLedger(models.AbstractModel):
                     res.append(fil)
 
                 res.append(self.sum_total(bal, partner.id, None, None, amount_analytic))
-                
+
         if group_ledger == 'analytic':
             analytic_ids = list(set(map(lambda line: line.get('analytic_id'), move_lines + initmove_lines)))
             for analytic in self.env['account.analytic.account'].browse(analytic_ids):

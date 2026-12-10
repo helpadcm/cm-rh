@@ -19,6 +19,7 @@ selection_forms = [
     ('form06', 'Form 6'),
     ('form08', 'Form 8'),
     ('form10', 'Form 10'),
+    ('form12', 'Form 12'),
 ]
 
 class fixedCostLines(models.Model):
@@ -84,7 +85,7 @@ class fixedCostLines(models.Model):
     cycles = fields.Float(string="Ciclos")
 
     ################ FORM 8  ########################################
-    form8_amount = fields.Float(string="Monto 6", compute="total_amount_form8")
+    form8_amount = fields.Float(string="Monto 8", compute="total_amount_form8")
     supplies_ids = fields.One2many('cost.supplies.line','fixed_cost_id',string="Suministros y Lubricantes")
 
     ################ FORM 10  ########################################
@@ -92,7 +93,14 @@ class fixedCostLines(models.Model):
     suppliers_ids = fields.One2many('cost.suppliers.line','fixed_cost_id',string="Proveedores")
     monthly_average = fields.Float(string="Promedio Mensual", compute="total_amount_form10")
 
-    @api.depends('form1_amount','form2_amount','form3_amount','form4_amount','form5_amount','form6_amount','form8_amount','form10_amount','form_type')
+    ################ FORM 12  ########################################
+    form12_amount = fields.Float(string="Total Catering", compute="total_amount_form12")
+    unit_cost = fields.Float(string="Costo Unitario",tracking=True)
+    airplane_seats = fields.Integer(string="Asientos Aeronave",tracking=True)
+    load_factor = fields.Float(string="Load Factor",tracking=True)
+    price_per_flight = fields.Float(string="Precio por Vuelo", compute="total_amount_form12")
+
+    @api.depends('form1_amount','form2_amount','form3_amount','form4_amount','form5_amount','form6_amount','form8_amount','form10_amount','form12_amount','form_type')
     def get_made_amount(self):
         for rec in self:
             if rec.form_type == 'form01':
@@ -111,6 +119,8 @@ class fixedCostLines(models.Model):
                 rec.amount_made = rec.form8_amount
             elif rec.form_type == 'form10':
                 rec.amount_made = rec.form10_amount
+            elif rec.form_type == 'form12':
+                rec.amount_made = rec.form12_amount
             else:
                 rec.amount_made = 0
 
@@ -222,6 +232,21 @@ class fixedCostLines(models.Model):
             except:
                 rec.monthly_average = 0
                 rec.form10_amount = 0
+
+    @api.depends('cycles','airplane_seats','load_factor','unit_cost','form_type')
+    def total_amount_form12(self):
+        for rec in self:
+            price = 0
+            amount = 0
+            if rec.form_type == 'form12':
+                try:
+                    price = (rec.unit_cost * rec.airplane_seats * (rec.load_factor/100))
+                    amount = price * rec.cycles
+                except:
+                    price = 0
+                    amount = 0
+            rec.price_per_flight = price
+            rec.form12_amount = amount
 
 
 class variableCostLines(models.Model):
@@ -286,7 +311,7 @@ class variableCostLines(models.Model):
     cycles = fields.Float(string="Ciclos")
 
     ################ FORM 8  ########################################
-    form8_amount = fields.Float(string="Monto 6", compute="total_amount_form8")
+    form8_amount = fields.Float(string="Monto 8", compute="total_amount_form8")
     supplies_ids = fields.One2many('cost.supplies.line','variable_cost_id',string="Suministros y Lubricantes")
 
     ################ FORM 10  ########################################
@@ -294,7 +319,14 @@ class variableCostLines(models.Model):
     suppliers_ids = fields.One2many('cost.suppliers.line','variable_cost_id',string="Proveedores")
     monthly_average = fields.Float(string="Promedio Mensual", compute="total_amount_form10")
 
-    @api.depends('form1_amount','form2_amount','form3_amount','form4_amount','form5_amount','form6_amount','form8_amount','form10_amount','form_type')
+    ################ FORM 12  ########################################
+    form12_amount = fields.Float(string="Total Catering", compute="total_amount_form12")
+    unit_cost = fields.Float(string="Costo Unitario",tracking=True)
+    airplane_seats = fields.Integer(string="Asientos Aeronave",tracking=True)
+    load_factor = fields.Float(string="Load Factor",tracking=True)
+    price_per_flight = fields.Float(string="Precio por Vuelo", compute="total_amount_form12")
+
+    @api.depends('form1_amount','form2_amount','form3_amount','form4_amount','form5_amount','form6_amount','form8_amount','form10_amount','form12_amount','form_type')
     def get_made_amount(self):
         for rec in self:
             if rec.form_type == 'form01':
@@ -313,6 +345,8 @@ class variableCostLines(models.Model):
                 rec.amount_made = rec.form8_amount
             elif rec.form_type == 'form10':
                 rec.amount_made = rec.form10_amount
+            elif rec.form_type == 'form12':
+                rec.amount_made = rec.form12_amount
             else:
                 rec.amount_made = 0
 
@@ -423,3 +457,18 @@ class variableCostLines(models.Model):
             except:
                 rec.monthly_average = 0
                 rec.form10_amount = 0
+
+    @api.depends('cycles','airplane_seats','load_factor','unit_cost','form_type')
+    def total_amount_form12(self):
+        for rec in self:
+            price = 0
+            amount = 0
+            if rec.form_type == 'form12':
+                try:
+                    price = (rec.unit_cost * rec.airplane_seats * (rec.load_factor/100))
+                    amount = price * rec.cycles
+                except:
+                    price = 0
+                    amount = 0
+            rec.price_per_flight = price
+            rec.form12_amount = amount

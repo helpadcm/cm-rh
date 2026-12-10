@@ -12,6 +12,7 @@ selection_forms = [
     ('form06', 'Form 6'),
     ('form08', 'Form 8'),
     ('form10', 'Form 10'),
+    ('form12', 'Form 12'),
 ]
 
 selection_period = [
@@ -26,20 +27,20 @@ class AffCostTemplate(models.Model):
     _description = 'Cedulas de estimacion'
 
     name = fields.Char(string='Nombre de la Plantilla', required=True)
-    initial_date = fields.Date(string="Fecha de Inicio")
-    final_date = fields.Date(string="Fecha Final")
-    form_type = fields.Selection(selection_forms, string="Forms")
-    state = fields.Selection([('draft','Borrador'),('validated','Validado'),('finalized','Finalizado')], string="Estado", default="draft")
-    cost_id = fields.Many2one('aff.costs',string="Rubro")
-    period = fields.Selection(selection_period, string="Periodo-tipo",default="monthly")
-    sequence = fields.Integer(string="Secuencia")
+    initial_date = fields.Date(string="Fecha de Inicio",tracking=True)
+    final_date = fields.Date(string="Fecha Final",tracking=True)
+    form_type = fields.Selection(selection_forms, string="Forms",tracking=True)
+    state = fields.Selection([('draft','Borrador'),('validated','Validado'),('finalized','Finalizado')], string="Estado", default="draft",tracking=True)
+    cost_id = fields.Many2one('aff.costs',string="Rubro",tracking=True)
+    period = fields.Selection(selection_period, string="Periodo-tipo",default="monthly",tracking=True)
+    sequence = fields.Integer(string="Secuencia",tracking=True)
     distribution_line_ids = fields.One2many('cost.monthly.distribution','estimate_id',string="Distribucion mensual")
-    duration_months = fields.Float(string="Duracion Meses")
+    duration_months = fields.Float(string="Duracion Meses",tracking=True)
     estimation_type = fields.Selection([('constant','Constante'),('dynamic','Dinamico')],string="Tipo de Cedula",default="dynamic",tracking=True)
-    airplane_ids = fields.Many2many('aff.aircraf',string="Aeronaves")
+    airplane_ids = fields.Many2many('aff.aircraf',string="Aeronaves",tracking=True)
 
     ################ FORM 1  ########################################
-    form1_amount = fields.Float(string="Monto")
+    form1_amount = fields.Float(string="Monto",tracking=True)
 
     ################ FORM 2  ########################################
     form2_amount = fields.Float(string="Monto 2", compute="total_amount_form2")
@@ -48,7 +49,7 @@ class AffCostTemplate(models.Model):
     ################ FORM 3  ########################################
     training_ids = fields.One2many('cost.training.crews','estimate_id',string="Capacitaciones tripulacion")
     travel_expense_ids = fields.One2many('cost.travel.expense','estimate_id',string="Viaticos tripulacion")
-    qty_people = fields.Float(string="Num. Tripulaciones")
+    qty_people = fields.Float(string="Num. Tripulaciones",tracking=True)
     total_1 = fields.Float(string="Total Capacitaciones", compute="total_amount_form3")
     total_2 = fields.Float(string="Total Viaticos", compute="total_amount_form3")
     total_anual_crews = fields.Float(string="Total Tripulaciones(Anual)", compute="total_amount_form3")
@@ -56,10 +57,10 @@ class AffCostTemplate(models.Model):
 
     ################ FORM 4  ########################################
     maintenance_line_ids = fields.One2many('cost.maintenance.line','estimate_id',string="Lineas de Mantenimiento")
-    hours_flown = fields.Float(string="Horas Voladas")
-    cycles = fields.Float(string="Ciclos")
-    ratio = fields.Float(string="Ratios")
-    penalty = fields.Float(string="Penalidad")
+    hours_flown = fields.Float(string="Horas Voladas",tracking=True)
+    cycles = fields.Float(string="Ciclos",tracking=True)
+    ratio = fields.Float(string="Ratios",tracking=True)
+    penalty = fields.Float(string="Penalidad",tracking=True)
     value_1 = fields.Float(string="0.24:1 or lower", tracking=True)
     value_2 = fields.Float(string="0.25:1 or 0.49:1", tracking=True)
     value_3 = fields.Float(string="0.50:1 or 0.74:1", tracking=True)
@@ -69,27 +70,34 @@ class AffCostTemplate(models.Model):
 
     ################ FORM 5  ########################################
     form5_amount = fields.Float(string="Total Form 5")
-    average_price = fields.Float(string="Precio Prom. Fuel")
-    gallons_gassed = fields.Float(string="Galones Gaseados")
-    reminder = fields.Float(string="Remanente")
-    gallons_burned = fields.Float(string="Galones Quemados")
-    bt = fields.Float(string="Horas Bloque (BT)")
-    bt_gallons = fields.Float(string="Galones BT")
-    fuel_price = fields.Float(string="Precio  Fuel x BT")
+    average_price = fields.Float(string="Precio Prom. Fuel",tracking=True)
+    gallons_gassed = fields.Float(string="Galones Gaseados",tracking=True)
+    reminder = fields.Float(string="Remanente",tracking=True)
+    gallons_burned = fields.Float(string="Galones Quemados",tracking=True)
+    bt = fields.Float(string="Horas Bloque (BT)",tracking=True)
+    bt_gallons = fields.Float(string="Galones BT",tracking=True)
+    fuel_price = fields.Float(string="Precio  Fuel x BT",tracking=True)
 
     ################ FORM 6  ########################################
     form6_amount = fields.Float(string="Monto 6", compute="total_amount_form6")
     crew_bonus_ids = fields.One2many('cost.crew.bonus','estimate_id',string="Bonificaciones tripulacion")
-    cycles = fields.Float(string="Ciclos")
+    cycles = fields.Float(string="Ciclos",tracking=True)
 
     ################ FORM 8  ########################################
-    form8_amount = fields.Float(string="Monto 6", compute="total_amount_form8")
+    form8_amount = fields.Float(string="Monto 8", compute="total_amount_form8")
     supplies_ids = fields.One2many('cost.supplies.line','estimate_id',string="Suministros y Lubricantes")
 
     ################ FORM 10  ########################################
     form10_amount = fields.Float(string="Monto 10", compute="total_amount_form10")
     suppliers_ids = fields.One2many('cost.suppliers.line','estimate_id',string="Proveedores")
     monthly_average = fields.Float(string="Promedio Mensual", compute="total_amount_form10")
+
+    ################ FORM 12  ########################################
+    form12_amount = fields.Float(string="Total Catering", compute="total_amount_form12")
+    unit_cost = fields.Float(string="Costo Unitario",tracking=True)
+    airplane_seats = fields.Integer(string="Asientos Aeronave",tracking=True)
+    load_factor = fields.Float(string="Load Factor",tracking=True)
+    price_per_flight = fields.Float(string="Precio por Vuelo", compute="total_amount_form12")
 
     @api.onchange('gallons_gassed','reminder','bt','average_price')
     def get_fuel_price(self):
@@ -123,16 +131,16 @@ class AffCostTemplate(models.Model):
 
     @api.onchange('form_type', 'airplane_ids')
     def form_type_change(self):
-        if self.form_type == 'form04':
+        if self.form_type in ['form04','form12']:
             if len(self.airplane_ids) > 1:
-                raise ValidationError("Para el Form 4 se debe seleccionar una sola aeronave.")
+                raise ValidationError("Solo se debe seleccionar una sola aeronave.")
 
-            if len(self.airplane_ids) == 1:
-                self.value_1 = self.airplane_ids[0].value_1
-                self.value_2 = self.airplane_ids[0].value_2
-                self.value_3 = self.airplane_ids[0].value_3
-                self.value_4 = self.airplane_ids[0].value_4
-                self.value_5 = self.airplane_ids[0].value_5
+        if self.form_type == 'form04' and len(self.airplane_ids) == 1:
+            self.value_1 = self.airplane_ids[0].value_1
+            self.value_2 = self.airplane_ids[0].value_2
+            self.value_3 = self.airplane_ids[0].value_3
+            self.value_4 = self.airplane_ids[0].value_4
+            self.value_5 = self.airplane_ids[0].value_5
 
 
     def validate(self):
@@ -214,6 +222,22 @@ class AffCostTemplate(models.Model):
                 rec.monthly_average = 0
                 rec.form10_amount = 0
 
+    @api.depends('cycles','airplane_seats','load_factor','unit_cost','form_type')
+    def total_amount_form12(self):
+        for rec in self:
+            price = 0
+            amount = 0
+            if rec.form_type == 'form12':
+                try:
+                    price = (rec.unit_cost * rec.airplane_seats * (rec.load_factor/100))
+                    amount = price * rec.cycles
+                except:
+                    price = 0
+                    amount = 0
+            rec.price_per_flight = price
+            rec.form12_amount = amount
+
+
     @api.onchange('initial_date', 'final_date')
     def calculate_durations(self):
         if self.initial_date and self.final_date:
@@ -247,8 +271,16 @@ class AffCostTemplate(models.Model):
                 amount = record.form3_amount
             elif record.form_type == 'form04':
                 amount = record.form4_amount
+            elif record.form_type == 'form05':
+                amount = record.form5_amount
             elif record.form_type == 'form06':
                 amount = record.form6_amount
+            elif record.form_type == 'form08':
+                amount = record.form8_amount
+            elif record.form_type == 'form10':
+                amount = record.form10_amount
+            elif record.form_type == 'form12':
+                amount = record.form12_amount
             else:
                 amount = 0
 
@@ -364,7 +396,7 @@ class trainingCreww(models.Model):
     fixed_cost_id = fields.Many2one('fixed.cost.lines',string="Costo Fijo")
     variable_cost_id = fields.Many2one('variable.cost.lines',string="Costo Variable")
 
-    @api.onchange('unit_cost')
+    @api.onchange('unit_cost','people')
     def get_amounts_cost(self):
         if self.unit_cost > 0:
             self.cost = self.unit_cost * self.people
@@ -378,8 +410,12 @@ class trainingCreww(models.Model):
             self.second_year = self.cost * self.qty_people
             self.first_year = 0
         else:
-            self.first_year = self.cost * self.qty_people
-            self.second_year = self.cost * self.qty_people
+            if self.unit_cost > 0:
+                self.first_year = self.cost * self.qty_people
+                self.second_year = self.cost * self.qty_people
+            else:
+                self.first_year = self.cost * self.people
+                self.second_year = self.cost * self.people
 
         self.total = self.first_year + self.second_year
 

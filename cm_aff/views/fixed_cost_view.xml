@@ -218,6 +218,19 @@
                             </page>
                         </notebook>
                     </group>
+
+                    <group string="FORM 12" invisible="form_type != 'form12'">
+                        <group>
+                            <field name="cycles" force_save="1"/>
+                            <field name="unit_cost" />
+                            <field name="airplane_seats" />
+                            <field name="load_factor" />
+                        </group>
+                        <group>
+                            <field name="price_per_flight" />
+                            <field name="form12_amount" string="Monto" readonly="1" force_save="1"/>
+                        </group>
+                    </group>
                 </form>
             </field>
         </record>

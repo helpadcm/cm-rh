@@ -24,6 +24,7 @@ selection_forms = [
     ('form06', 'Form 6'),
     ('form08', 'Form 8'),
     ('form10', 'Form 10'),
+    ('form12', 'Form 12'),
 ]
 
 class costSheets(models.Model):
@@ -157,6 +158,13 @@ class costSheets(models.Model):
             'bt': estimate_id.bt,
             'bt_gallons': estimate_id.bt_gallons,
             'fuel_price': estimate_id.fuel_price,
+
+            ################ FORM 12  ######################
+            'form12_amount': estimate_id.form12_amount,
+            'unit_cost': estimate_id.unit_cost,
+            'airplane_seats': estimate_id.airplane_seats,
+            'load_factor': estimate_id.load_factor,
+            'price_per_flight': estimate_id.price_per_flight
         })
 
         # FORM 2
@@ -239,8 +247,14 @@ class costSheets(models.Model):
         for bonus in estimate_id.crew_bonus_ids:
             bonus_lines.append((0, 0, {
                 # campos de cost.crew.bonus
-                'employee_id': bonus.employee_id.id,
+                'position': bonus.position,
                 'amount': bonus.amount,
+                'min_sectors': bonus.min_sectors,
+                'sector_bonus': bonus.sector_bonus,
+                'crew_qty': bonus.crew_qty,
+                'qty_sectors': bonus.qty_sectors,
+                'sectors_carried': bonus.sectors_carried,
+                'bonus': bonus.bonus
                 # ...
             }))
 
@@ -266,8 +280,14 @@ class costSheets(models.Model):
         for supplier in estimate_id.suppliers_ids:
             supplier_lines.append((0, 0, {
                 # campos de cost.suppliers.line
-                'partner_id': supplier.partner_id.id,
-                'amount': supplier.amount,
+                'supplier_id': supplier.supplier_id.id,
+                'total': supplier.total,
+                'amount__month1': supplier.amount__month1,
+                'amount__month2': supplier.amount__month2,
+                'amount__month3': supplier.amount__month3,
+                'amount__month4': supplier.amount__month4,
+                'amount__month5': supplier.amount__month5,
+                'amount__month6': supplier.amount__month6,
                 # ...
             }))
 
@@ -298,8 +318,12 @@ class costSheets(models.Model):
                     amount = estimated_id.form8_amount
                 elif estimated_id.form_type == 'form09':
                     amount = estimated_id.form9_amount
-                else:
+                elif estimated_id.form_type == 'form10':
                     amount = estimated_id.form10_amount
+                elif estimated_id.form_type == 'form12':
+                    amount = estimated_id.form12_amount
+                else:
+                    amount = 0
             else:
                 line_id = estimated_id.distribution_line_ids.filtered(lambda line: line.initial_date <= initial_date and line.final_date >= final_date)
                 if line_id:

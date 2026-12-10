@@ -21,7 +21,7 @@
                             <field name="period" required="1" readonly="state != 'draft'"/>
                             <field name="sequence" readonly="state != 'draft'"/>
                             <field name="estimation_type" required="1" readonly="state != 'draft'"/>
-                            <field name="airplane_ids" placeholder="Aeronaves para esta estimacion" options="{'no_create': True}" widget="many2many_tags"/>
+                            <field name="airplane_ids" readonly="state != 'draft'" placeholder="Aeronaves para esta estimacion" options="{'no_create': True}" widget="many2many_tags"/>
                         </group>
                         <group>
                             <field name="cost_id" options="{'no_create': True}" required="1" readonly="state != 'draft'"/>
@@ -232,6 +232,19 @@
                                 </field>
                             </page>
                         </notebook>
+                    </group>
+
+                    <group string="FORM 12" invisible="form_type != 'form12'">
+                        <group>
+                            <field name="cycles" readonly="state != 'draft'" force_save="1"/>
+                            <field name="unit_cost" readonly="state != 'draft'"/>
+                            <field name="airplane_seats" readonly="state != 'draft'"/>
+                            <field name="load_factor" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="price_per_flight" />
+                            <field name="form12_amount" string="Monto" readonly="1" force_save="1"/>
+                        </group>
                     </group>
 
                     <notebook invisible="estimation_type != 'constant'">

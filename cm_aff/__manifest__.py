@@ -38,7 +38,7 @@
 		'views/training_view.xml',
 		'views/fixed_cost_view.xml',
 		'views/variable_cost_view.xml',
-		'views/cost_sheets_report.xml',
+		'views/aff_cost_sheets_report_views.xml',
         'views/menus.xml',
 		# 'report/mother_guide.xml',
 		# 'report/child_guides.xml',
@@ -57,4 +57,10 @@
 		# 'report/report_reports.xml'
 	],
 	'installable':True,
+	"assets": {
+        "web.assets_backend": [
+            "cm_aff/static/src/js/aff_cost_sheets_report.js",
+            "cm_aff/static/src/xml/aff_cost_sheets_report.xml",
+        ],
+    },
 }
