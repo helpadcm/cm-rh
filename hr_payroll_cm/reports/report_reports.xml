@@ -44,6 +44,15 @@
         <field name="binding_model_id" ref="hr_payroll.model_hr_payslip_run"/>
     </record>
 
+    <record id="action_13avo_14avo_cm_xlsx" model="ir.actions.report">
+        <field name="name">Formato 13avo y 14avo XLSX</field>
+        <field name="model">hr.payslip.run</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">hr_payroll_cm.report_13avo_14avo_cm_xlsx</field>
+        <field name="report_file">hr_payroll_cm.report_13avo_14avo_cm_xlsx</field>
+        <field name="binding_model_id" ref="hr_payroll.model_hr_payslip_run"/>
+    </record>
+
     <record id="action_employee_payslip_xlsx" model="ir.actions.report">
         <field name="name">Resumen Nominas Empleado XLSX</field>
         <field name="model">hr.payslip</field>
@@ -59,5 +68,22 @@
         <field name="report_type">xlsx</field>
         <field name="report_name">hr_payroll_cm.inc_ded_xlsx</field>
         <field name="report_file">hr_payroll_cm.inc_ded_xlsx</field>
+    </record>
+
+    <record id="action_download_inc_ded_template_xlsx" model="ir.actions.report">
+        <field name="name">Plantilla Ingresos y Deducciones Empleados XLSX</field>
+        <field name="model">hr.other.deductions</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">hr_payroll_cm.template_inc_ded_xlsx</field>
+        <field name="report_file">hr_payroll_cm.template_inc_ded_xlsx</field>
+    </record>
+
+    <record id="action_summary_eh_transport_xlsx" model="ir.actions.report">
+        <field name="name">Resumen HE y ST XLSX</field>
+        <field name="model">hr.employee.attendance.record</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">hr_payroll_cm.summary_eh_transport_xlsx</field>
+        <field name="report_file">hr_payroll_cm.summary_eh_transport_xlsx</field>
+        <field name="binding_model_id" ref="hr_payroll_cm.model_hr_employee_attendance_record"/>
     </record>
 </odoo>

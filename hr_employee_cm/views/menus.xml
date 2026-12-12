@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
+    <!-- ========================================== -->
+    <!-- MENÚS DE FIRMA DE CORREO (Tus menús actuales) -->
+    <!-- ========================================== -->
     <menuitem
         id="hr_digital_sign_menu"
         name="Firma de Correo"
@@ -22,4 +25,38 @@
         parent="hr_digital_sign_menu"
         groups="hr_employee_cm.manager_digital_sign_cm"
         sequence="2"/>
-</odoo>
+
+    <!-- ========================================== -->
+    <!-- MENÚS DE ENTREVISTAS DE SALIDA  -->
+    <!-- ========================================== -->
+    <menuitem id="menu_employee_interview_category"
+              name="Entrevista"
+              parent="hr.hr_menu_hr_reports"
+              sequence="50"/>
+
+    <menuitem id="menu_employee_exit_survey_report"
+              name="Enviar Entrevista de Salida"
+              parent="menu_employee_interview_category"
+              action="action_employee_exit_survey"
+              sequence="10"/>
+ <!-- MENÚS DE ACTIVOS (ENTREGA / RECEPCIÓN)    -->
+    <!-- ========================================== -->
+   <menuitem id="menu_hr_activos_root"
+              name="Activos"
+              parent="hr.menu_hr_root"
+              groups="hr_employee_cm.group_activos_th_user,hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"
+              sequence="25"/>
+
+    <menuitem id="menu_entrega_activos"
+              name="Entrega Activos"
+              parent="menu_hr_activos_root"
+              action="action_entrega_activos"
+              groups="hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"
+              sequence="10"/>
+
+    <menuitem id="menu_recepcion_activos"
+              name="Recepcion Activos"
+              parent="menu_hr_activos_root"
+              action="action_recepcion_activos"
+              sequence="20"/>
+</odoo>             

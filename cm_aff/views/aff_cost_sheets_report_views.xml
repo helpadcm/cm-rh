@@ -1,0 +1,6 @@
+<odoo>
+    <record id="action_aff_cost_sheets_custom_report" model="ir.actions.client">
+        <field name="name">Reporte de Hojas de Costo</field>
+        <field name="tag">cm_aff.aff_cost_sheets_report</field>
+    </record>
+</odoo>

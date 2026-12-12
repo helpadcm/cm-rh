@@ -1,0 +1,117 @@
+<!-- static/src/xml/aff_cost_sheets_report.xml -->
+<templates xml:space="preserve">
+    <t t-name="cm_aff.AffCostSheetsReportTemplate">
+        <div class="o_aff_cost_report p-2"
+             style="max-height: calc(100vh - 80px); overflow-y: auto; font-size: 0.875rem;">
+            <!-- Barra superior: 100% del ancho -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 w-100">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" t-on-click="exportPdf">PDF</button>
+                    <button type="button" class="btn btn-secondary btn-sm" t-on-click="exportXlsx">XLSX</button>
+                    <h4 class="m-0 ms-2">Reporte de Hojas de Costo</h4>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="text"
+                           class="form-control form-control-sm"
+                           style="width: 220px;"
+                           placeholder="Buscar hoja o aeronave..."
+                           t-model="state.filters.search"
+                           t-on-change="onApplyFilters"/>
+
+                    <select class="form-select form-select-sm"
+                            style="width: 170px;"
+                            t-model="state.filters.cost_type"
+                            t-on-change="onApplyFilters">
+                        <option value="">Todos los costos</option>
+                        <option value="fixed">Solo Fijos</option>
+                        <option value="variable">Solo Variables</option>
+                    </select>
+
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Desde:</span>
+                        <input type="date"
+                               class="form-control form-control-sm"
+                               style="width: 150px;"
+                               t-model="state.filters.date_from"
+                               t-on-change="onApplyFilters"/>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Hasta:</span>
+                        <input type="date"
+                               class="form-control form-control-sm"
+                               style="width: 150px;"
+                               t-model="state.filters.date_to"
+                               t-on-change="onApplyFilters"/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla Jerárquica: ancho acotado y centrada -->
+            <div class="table-responsive mx-auto" style="max-width: 1140px;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Concepto / Jerarquía</th>
+                            <th class="text-end" style="width: 150px;">Monto Estimado</th>
+                            <th class="text-end" style="width: 150px;">Monto Realizado</th>
+                            <th class="text-end" style="width: 140px;">Diferencia</th>
+                            <th class="text-end" style="width: 95px;">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="state.rows" t-as="sheet" t-key="sheet.key">
+                            <!-- NIVEL 1: Hoja de Costo -->
+                            <tr class="fw-bold table-light" style="cursor: pointer;" t-on-click="() => this.toggleSheet(sheet.key)">
+                                <td>
+                                    <span class="me-1" t-esc="state.expandedSheets[sheet.key] ? '▾' : '▸'"/>
+                                    <t t-esc="sheet.name"/>
+                                </td>
+                                <td class="text-end" t-esc="sheet.estimated_fmt"/>
+                                <td class="text-end" t-esc="sheet.made_fmt"/>
+                                <td class="text-end" t-esc="sheet.diff_fmt"/>
+                                <td/>
+                            </tr>
+
+                            <!-- NIVEL 2: Aeronaves -->
+                            <t t-if="state.expandedSheets[sheet.key]">
+                                <t t-foreach="sheet.aircrafts" t-as="ac" t-key="ac.key">
+                                    <tr style="cursor: pointer;" t-on-click="() => this.toggleAircraft(ac.key)">
+                                        <td class="ps-4">
+                                            <span class="me-1" t-esc="state.expandedAircrafts[ac.key] ? '▾' : '▸'"/>
+                                            <t t-esc="ac.name"/>
+                                        </td>
+                                        <td class="text-end" t-esc="ac.estimated_fmt"/>
+                                        <td class="text-end" t-esc="ac.made_fmt"/>
+                                        <td class="text-end" t-esc="ac.diff_fmt"/>
+                                        <td/>
+                                    </tr>
+
+                                    <!-- NIVEL 3: Costos Fijos y Variables -->
+                                    <t t-if="state.expandedAircrafts[ac.key]">
+                                        <t t-foreach="ac.children" t-as="cost" t-key="cost.key">
+                                            <tr>
+                                                <td class="ps-5" t-esc="cost.name"/>
+                                                <td class="text-end" t-esc="cost.estimated_fmt"/>
+                                                <td class="text-end" t-esc="cost.made_fmt"/>
+                                                <td class="text-end" t-esc="cost.diff_fmt"/>
+                                                <td class="text-end">
+                                                    <button type="button"
+                                                            class="btn btn-link btn-sm p-0"
+                                                            t-on-click.stop="() => this.openRecord(cost)">
+                                                        Ver registro
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                </t>
+                            </t>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

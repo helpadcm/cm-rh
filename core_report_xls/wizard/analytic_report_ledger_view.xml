@@ -16,7 +16,7 @@
                     </group>
                     <group string="Filtros">
                         <field name="account_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Cuentas contables"/>
-                        <field name="analytic_account_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Cuentas analiticas"/>
+                        <!-- <field name="analytic_account_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Cuentas analiticas"/> -->
                         <field name="partner_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Seleccione contactos"/>
                     </group>
                     <footer>

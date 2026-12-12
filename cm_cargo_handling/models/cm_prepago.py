@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from odoo import api, models, fields, _
 from odoo.exceptions import UserError,ValidationError
+from odoo import models, exceptions
+from odoo.http import request
 
 class CmPrepago(models.Model):
     _name = "cm.prepago"
@@ -37,6 +39,68 @@ class CmPrepago(models.Model):
     guia_ids = fields.Char(string="Guías",compute="_compute_guia")
     rtn = fields.Char(string="RTN")
     client_name = fields.Char(string="Nombre del cliente")
+
+    # result_pos = fields.Char(string="Respuesta POS")
+
+    # def action_cobrar_pinpad(self):
+    #     self.ensure_one()
+    #     return {
+    #         'type': 'ir.actions.client',
+    #         'tag': 'pinpad_iniciar_operacion',
+    #         'params': {
+    #             'pos_transaction_id': self.communication or "INV-001",
+    #             'amount': float(self.amount),
+    #             'tax1_amount': float(getattr(self, 'amount_tax', 0.0)),
+    #             'currency_code': "",  # Dejar vacío para usar la moneda configurada en el PinPad
+    #             'record_id': self.id,
+    #             'model': self._name,
+    #         }
+    #     }
+
+    # def action_confirmar_respuesta_pinpad(self, pinpad_data):
+    #     """Recibe tanto respuestas aprobadas como rechazadas del PinPad."""
+    #     self.ensure_one()
+    #     result = pinpad_data.get('Result')
+    #     print ("#################################")
+    #     print (result)
+    #     self.write({
+    #         'result_pos': result,
+    #     })
+    #     print (self.result_pos)
+    #     return True
+
+    # def action_anular_pinpad(self):
+    #     """Botón para anular una transacción aprobada en el PinPad."""
+    #     self.ensure_one()
+    #     # if not self.pos_invoice:
+    #     #     raise exceptions.UserError(
+    #     #         "No existe un número de Invoice POS registrado en este documento para anular."
+    #     #     )
+
+    #     return {
+    #         'type': 'ir.actions.client',
+    #         'tag': 'pinpad_anular_operacion',
+    #         'params': {
+    #             'pos_transaction_id': '000-001-01-01015796',
+    #             'original_invoice': '000032',
+    #             'record_id': self.id,
+    #             'model': self._name,
+    #         }
+    #     }
+
+    # def action_confirmar_anulacion_pinpad(self, pinpad_data):
+    #     """Recibe la respuesta de la anulación."""
+    #     self.ensure_one()
+    #     result = pinpad_data.get('Result')
+    #     vals = {
+    #         'result_pos': f"Void: {result}",
+    #     }
+    #     if result == 'Aproved':
+    #         # Lógica adicional al anular exitosamente (ej. cambiar estado a cancelado)
+    #         vals['result_pos'] = "Anulada"
+
+    #     self.write(vals)
+    #     return True
 
     def set_user(self):
         prepagos_ids = self.env['cm.prepago'].search([('payment_id','not in',[False,None])])
@@ -141,7 +205,7 @@ class CmPrepago(models.Model):
                     cash.invoice_id.partner_name = cash.client_name
 
                 partner_user_id = cash.user_id.partner_id
-                if partner_user_id and cash.journal_id.code == 'EFU':
+                if partner_user_id and cash.journal_id.code in ['EFU','TRBKS']:
                     analytic_account_id = self.env['account.analytic.account'].search([('partner_id','=',partner_user_id.id)])
                     if analytic_account_id:
                         vals.update({'analytic_account_id': analytic_account_id.id})

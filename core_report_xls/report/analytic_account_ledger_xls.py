@@ -180,90 +180,70 @@ class ledgerAnalyticAccount(models.AbstractModel):
             sheet.write_number(pos, 10, total_2, format411)
             pos += 2
 
-    def get_data(self,data):
+    def get_data(self, data):
         initial_date = data.get('initial_date')
         final_date = data.get('final_date')
         analytic_account_ids = data.get('analytic_account_ids')
         account_ids = data.get('account_ids')
         partner_ids = data.get('partner_ids')
         group_by = data.get('group_by')
-        query = """
-        SELECT
-            am.internal_number AS move_name,
-            aa.id AS account_id,
-            partner.id AS partner_id,
-            aml.date,
-            aml.name,
-            aa.name->>'es_CR' AS account_name,
-            aml.balance AS line_total,
-            aml.debit,
-            aml.credit,
-            aaa.id AS analytic_account_id,
-            aaa.name->>'es_CR' AS analytic_account_name,
-            (dist.value::float) AS percentage,
-            aml.balance * (dist.value::float / 100) AS analytic_amount,
-            partner.name AS partner_name,
-            budget_account.name AS budget_account_name
-        FROM account_move_line aml
-        JOIN account_move am ON am.id = aml.move_id
-        JOIN account_account aa ON aa.id = aml.account_id
-        JOIN account_budget_account budget_account ON budget_account.id = aml.analytic_account_id
-        JOIN res_partner partner ON aml.partner_id = partner.id
-        JOIN LATERAL jsonb_each_text(aml.analytic_distribution) AS dist(key, value) ON TRUE
-        JOIN account_analytic_account aaa ON aaa.id = dist.key::int
-        WHERE aml.parent_state = 'posted'
-            AND am.move_type in ('entry','in_invoice')
-            AND aml.date BETWEEN %s AND %s
-            AND aml.analytic_distribution IS NOT NULL
-            AND aml.analytic_distribution != '{}'
-        """
 
-        params = [initial_date, final_date]
+        domain = [('parent_state', '=', 'posted'), ('date', '>=', initial_date), ('date', '<=', final_date), ('analytic_distribution', '!=', False)]
         if account_ids:
-            query += " AND aml.account_id IN %s"
-            params.append(tuple(account_ids))
-
-        if analytic_account_ids:
-            query += " AND aaa.id IN %s"
-            params.append(tuple(analytic_account_ids))
-        
+            domain.append(('account_id', 'in', account_ids))
         if partner_ids:
-            query += " AND aml.partner_id IN %s"
-            params.append(tuple(partner_ids))
+            domain.append(('partner_id', 'in', partner_ids))
+        move_line_ids = self.env['account.move.line'].search(domain)
 
-        self.env.cr.execute(query, tuple(params))
-        result = self.env.cr.dictfetchall()
         info = []
         group_ids = []
-        for row in result:
-            if group_by == 'analytic':
-                group_id = row.get('analytic_account_id')
-                group_name = row.get('analytic_account_name')
-            elif group_by == 'partner':
-                group_id = row.get('partner_id')
-                group_name = row.get('partner_name')
-            elif group_by == 'account':
-                group_id = row.get('account_id')
-                group_name = row.get('account_name')
+        ungrouped_rows = []
 
-            if group_by:
-                if group_id in group_ids:
-                    info[group_ids.index(group_id)]['values'].append(row)
+        for move_line in move_line_ids:
+            for analytic_id, percentage in move_line.analytic_distribution.items():
+                analytic_account_id = self.env['account.analytic.account'].browse(int(analytic_id))
+                vals = {
+                    'date': move_line.date,
+                    'move_name': move_line.move_id.name,
+                    'name': move_line.name,
+                    'partner_name': move_line.partner_id.name or _('Sin Contacto'),
+                    'analytic_account_name': analytic_account_id.name or _('Sin Analitica'),
+                    'account_name': move_line.account_id.name or _('Sin Cuenta'),
+                    'budget_account_name': move_line.analytic_account_id.name or _('Sin Cuenta Presupuestaria'),
+                    'percentage': percentage,
+                    'analytic_amount': move_line.balance * (percentage / 100.0),
+                    'line_total': move_line.balance,
+                }
+
+                if group_by == 'analytic':
+                    group_id = analytic_account_id.id
+                    group_name = analytic_account_id.name or _('Sin Analitica')
+                elif group_by == 'partner':
+                    group_id = move_line.partner_id.id
+                    group_name = move_line.partner_id.name or _('Sin Contacto')
+                elif group_by == 'account':
+                    group_id = move_line.account_id.id
+                    group_name = move_line.account_id.name or _('Sin Cuenta')
                 else:
-                    group_ids.append(group_id)
-                    info.append({
-                        'group_name': group_name,
-                        'values': [row]
-                    })
-            else:
-                info.append({
-                    'values': [row]
-                })
-        return info
+                    group_id = None
+                    group_name = None
 
-    def change_format(self,date):
-        if date:
-            formato_fecha = "%d/%m/%Y"
-            # fecha_inicial = datetime.strptime(date, "%Y-%m-%d")
-            fecha = datetime.strftime(date,formato_fecha)
-            return fecha
+                if group_by:
+                    if group_id in group_ids:
+                        info[group_ids.index(group_id)]['values'].append(vals)
+                    else:
+                        group_ids.append(group_id)
+                        info.append({
+                            'group_name': group_name,
+                            'values': [vals],
+                        })
+                else:
+                    ungrouped_rows.append(row)
+
+        if not group_by:
+            info.append({
+                'group_name': _('Todos'),
+                'values': ungrouped_rows,
+            })
+
+        return info
