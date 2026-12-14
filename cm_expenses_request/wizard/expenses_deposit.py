@@ -58,7 +58,7 @@ class depositExpenses(models.TransientModel):
             'date': self.date,
             'doc_type': 'deposit',
             'total': self.amount,
-            'name': f"""Deposito monto sobrante {req_id.employee_id.name} voucher {self.voucher_number}""",
+            'name': f"""Deposito monto sobrante {req_id.employee_id.name} voucher {self.voucher_number} mediante solicitud {req_id.name}""",
             'request_id': req_id.id
         })
 
@@ -73,7 +73,7 @@ class depositExpenses(models.TransientModel):
 
         self.env['banks.deposit.name'].sudo().create({
             'account_id': self.account_id.id,
-            'name': f"""Deposito monto sobrante voucher {self.voucher_number})""",
+            'name': f"""Deposito monto sobrante voucher {self.voucher_number} mediante solicitud de viaticos {req_id.name}""",
             'amount': self.amount,
             'chqmanalitics': req_id.assign_to_id.analytic_account_id.id or False,
             'mcheck_id': deposit_id.id,

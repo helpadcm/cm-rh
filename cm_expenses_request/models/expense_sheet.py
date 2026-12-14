@@ -244,7 +244,9 @@ class expensesSheetRequest(models.Model):
         # 2. Iterar por cada ticket y sus rutas asociadas
         for ticket in self.request_id.tickets_request_ids:
             ticket_currency = ticket.currency_id or currency_id
-            pnrs.append(ticket.request_ticket_id.pnr)
+            if ticket.request_ticket_id.pnr:
+                pnrs.append(ticket.request_ticket_id.pnr)
+            
             for route in ticket.list_routes_ids:
                 # Leemos el impuesto de salida directamente de la ruta
                 route_tax = route.route_id.exit_tax
@@ -315,7 +317,12 @@ class expensesSheetRequest(models.Model):
                 'amount_currency': analytic['amount_currency'],
             }))
 
-        pnr_str = ", ".join(pnrs)
+        if len(pnrs) > 0:
+            print ("#####################")
+            print (pnrs)
+            pnr_str = ", ".join(pnrs)
+        else:
+            pnr_str = ''
 
         # --- CREACIÓN DEL ASIENTO CONTABLE ---
         move_vals = {

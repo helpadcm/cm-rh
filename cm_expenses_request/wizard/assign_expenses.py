@@ -24,7 +24,7 @@ class assignExpenses(models.TransientModel):
         
         if req_id:
             rec.update({
-                'description': f"""Viaticos para {req_id.assign_to_id.name}""",
+                'description': f"""Viaticos para {req_id.assign_to_id.name} mediante solicitud {req_id.name}""",
                 'date': (datetime.now() - timedelta(hours=6)).date(),
                 'currency_id': req_id.currency_id.id
             })

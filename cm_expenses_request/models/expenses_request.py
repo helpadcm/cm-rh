@@ -642,7 +642,7 @@ class expensesRequest(models.Model):
             'employee_id': self.assign_to_id.id,
             'user_id': self.assign_to_id.expense_manager_id.id,
             'request_id': self.id,
-            'name': f"""Liq. de viaticos {self.assign_to_id.name}""",
+            'name': f"""Liq. de viaticos {self.assign_to_id.name} ({self.name})""",
             'state': 'sent',
             'number': sequence_id.next_by_id()
         }
