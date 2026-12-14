@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import unicodedata
+import re
 from odoo import api, fields, models
 from odoo.http import request
 from datetime import datetime
@@ -122,14 +124,18 @@ class HrApplicantInh(models.Model):
         elif self.marital_status == 'widower':
             marital = 'widower'
 
+        employee_name = self.partner_name or self.partner_id.display_name
+        employee_name = self.clean_text(employee_name, 'name').upper()
+
         res.update({
-            'name': self.partner_name.upper() or self.partner_id.display_name.upper(),
+            'name': employee_name,
             'private_street': self.address,
             'private_city': self.city,
-            'identification_id': self.identity,
+            'identification_id': self.clean_text(self.identity, 'id'),
             'birthday': self.birthday,
             'study_field': self.career_name,
             'study_school': self.last_institute,
+            'sex': self.gender,
             'work_email': False,
             'marital': marital
         })
@@ -143,6 +149,21 @@ class HrApplicantInh(models.Model):
         if self.employee_id:
             self.employee_id.work_email = False
         return res
+
+    def clean_text(self, text_name, text_type):
+        if text_type == 'name':
+            if not text_name:
+                return ''
+            text = str(text_name).strip()
+            # Proteger ñ y Ñ para que NFKD no las convierta en n / N
+            text = text.replace('ñ', '__enie__').replace('Ñ', '__ENIE__')
+            normalized = unicodedata.normalize('NFKD', text)
+            no_accent = ''.join(c for c in normalized if not unicodedata.combining(c))
+            # Restaurar ñ y Ñ y colapsar espacios múltiples si los hubiera
+            result = no_accent.replace('__enie__', 'ñ').replace('__ENIE__', 'Ñ')
+        else:
+            result = re.sub(r'[-_–—]', '', str(text_name))
+        return ' '.join(result.split())
 
 class laboralHistory(models.Model):
     _name = 'applicant.laboral.history'
