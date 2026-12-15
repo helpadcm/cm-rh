@@ -318,8 +318,6 @@ class expensesSheetRequest(models.Model):
             }))
 
         if len(pnrs) > 0:
-            print ("#####################")
-            print (pnrs)
             pnr_str = ", ".join(pnrs)
         else:
             pnr_str = ''

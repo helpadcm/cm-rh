@@ -50,6 +50,10 @@ class ReportGeneralLedger(models.AbstractModel):
             filters = init_filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
             if partner_ids:
                 filters += " AND l.partner_id IN %s"
+
+            if display_account == 'not_zero':
+                filters += " AND m.payment_state != 'paid'"
+
             stament1=""
             stament2=""
             stament3=""
@@ -117,6 +121,9 @@ class ReportGeneralLedger(models.AbstractModel):
         filters = filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
         if partner_ids:
             filters += " AND l.partner_id IN %s"
+
+        if display_account == 'not_zero':
+            filters += " AND m.payment_state != 'paid'"
 
         # Get move lines base on sql query and Calculate the total balance of move lines
         sql = ('''SELECT l.id AS lid, l.account_id AS account_id, 
