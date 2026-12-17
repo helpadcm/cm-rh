@@ -156,12 +156,12 @@ class ferryRequestPortal(http.Controller):
         if validated:
             if exit_only or open_back:
                 if exit_only:
-                    vals.update({'exit_route_id': exit_route_id, 'exit_only': True, 'exit_date': date_from})
+                    vals.update({'exit_route_id': int(exit_route_id), 'exit_only': True, 'exit_date': date_from})
                 if open_back:
-                    vals.update({'exit_route_id': exit_route_id, 'return_route_id': return_route_id, 'open_back': True, 'exit_date': date_from})
+                    vals.update({'exit_route_id': int(exit_route_id), 'return_route_id': int(return_route_id), 'open_back': True, 'exit_date': date_from})
             else:
-                vals.update({'exit_route_id': exit_route_id, 'return_route_id': return_route_id, 'exit_date': date_to})
-            
+                vals.update({'exit_route_id': int(exit_route_id), 'return_route_id': int(return_route_id), 'exit_date': date_to})
+
             vals.update({'char_date_from': self.convert_date(date_from), 'char_date_to': self.convert_date(date_to)})
             request_id = request.env['rrhh.others.requests'].sudo().create(vals)
             request_id.sudo().change_business()
