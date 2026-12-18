@@ -52,7 +52,23 @@ class ReportGeneralLedger(models.AbstractModel):
                 filters += " AND l.partner_id IN %s"
 
             if display_account == 'not_zero':
-                filters += " AND m.payment_state != 'paid'"
+                filters += """
+                    AND COALESCE(m.payment_state, '') != 'paid'
+                    AND l.payment_id IS NULL
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM account_partial_reconcile apr
+                        JOIN account_move_line inv_aml
+                          ON inv_aml.id = CASE
+                               WHEN apr.debit_move_id = l.id THEN apr.credit_move_id
+                               WHEN apr.credit_move_id = l.id THEN apr.debit_move_id
+                           END
+                        JOIN account_move inv_m
+                          ON inv_m.id = inv_aml.move_id
+                        WHERE (apr.debit_move_id = l.id OR apr.credit_move_id = l.id)
+                          AND inv_m.payment_state = 'paid'
+                    )
+                """
 
             stament1=""
             stament2=""
@@ -123,7 +139,23 @@ class ReportGeneralLedger(models.AbstractModel):
             filters += " AND l.partner_id IN %s"
 
         if display_account == 'not_zero':
-            filters += " AND m.payment_state != 'paid'"
+            filters += """
+                AND COALESCE(m.payment_state, '') != 'paid'
+                AND l.payment_id IS NULL
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM account_partial_reconcile apr
+                    JOIN account_move_line inv_aml
+                        ON inv_aml.id = CASE
+                            WHEN apr.debit_move_id = l.id THEN apr.credit_move_id
+                            WHEN apr.credit_move_id = l.id THEN apr.debit_move_id
+                        END
+                    JOIN account_move inv_m
+                        ON inv_m.id = inv_aml.move_id
+                    WHERE (apr.debit_move_id = l.id OR apr.credit_move_id = l.id)
+                        AND inv_m.payment_state = 'paid'
+                )
+            """
 
         # Get move lines base on sql query and Calculate the total balance of move lines
         sql = ('''SELECT l.id AS lid, l.account_id AS account_id, 
@@ -346,6 +378,7 @@ class ReportGeneralLedger(models.AbstractModel):
                     fil['balance'] = bal
                     res.append(fil)
                 res.append(self.sum_total(bal,partner.id,None,None))
+        
         if group_ledger == 'analytic':
             analytic_ids=list(set(map(lambda line: line.get('analytic_id'), move_lines+initmove_lines)))
             for analytic in self.env.get('account.analytic.account').browse(analytic_ids):
@@ -394,7 +427,7 @@ class ReportGeneralLedger(models.AbstractModel):
         return res
 
     @api.model
-    def init_data(self, bal, deb, cre, partner_id, analytic_id, account_id, name, lname, amount_currency):
+    def init_data(self, bal, deb, cre, partner_id, analytic_id, account_id, name, lname, amount_currency, analytic_amount=0):
         res={	
             'lid': 0, 
             'lpartner_id': '', 
@@ -413,13 +446,14 @@ class ReportGeneralLedger(models.AbstractModel):
             'currency_code': None, 
             'lref': '', 
             'amount_currency': amount_currency, 
+            'analytic_amount': analytic_amount,
             'balance': bal,
             'invoice_number': '', 
             'lcode': '', 'ldate': ''}
         return res
 
     @api.model
-    def sum_total(self, bal, partner_id, analytic_id, account_id):
+    def sum_total(self, bal, partner_id, analytic_id, account_id, analytic_amount=0):
         res={	'lid': -1, 
             'lpartner_id': '', 
             'partner_id': partner_id, 
@@ -437,6 +471,7 @@ class ReportGeneralLedger(models.AbstractModel):
             'currency_code': None, 
             'lref': '', 
             'amount_currency': 0.0, 
+            'analytic_amount': analytic_amount,
             'balance': bal,
             'invoice_number': '', 
             'lcode': '', 'ldate': ''}
