@@ -1,6 +1,7 @@
-from odoo import models
+from odoo import models, fields
 import base64
 import io
+from odoo.tools import float_round
 
 class employeePayslipXlsx(models.AbstractModel):
     _name = 'report.hr_payroll_cm.employee_payslip_xlsx'
@@ -150,6 +151,7 @@ class employeePayslipXlsx(models.AbstractModel):
         deductions_name = []
         incomes_name = []
         fortnight_amount = 0
+        other_incomes = 0
 
         payslips = self.env['hr.payslip'].search([('date_from', '>=', start_date),('date_to', '<=', end_date),('employee_id', '=', employee)])
         payslip_name = ''
@@ -159,23 +161,35 @@ class employeePayslipXlsx(models.AbstractModel):
             incomes = []
             payslip_name = 'Resumen de nominas %s'%(payslip.employee_id.name)
 
+            fortnight_amount = payslip.employee_id.wage
             if payslip.worked_days_line_ids:
                 line_id = payslip.worked_days_line_ids.filtered(lambda line: line.work_entry_type_id.code == 'WORK100')
-                if line_id:
+                if line_id and line_id.amount > 0:
                     fortnight_amount = line_id.amount
+                else:
+                    if payslip.employee_id.historical_salaries_ids:
+                        result = self.get_historical_salary(payslip.employee_id, payslip.date_to)
+                        if result > 0:
+                            fortnight_amount = result
 
                 for entry in payslip.worked_days_line_ids:
                     if entry.work_entry_type_id.code != 'WORK100':
+                        entry_amount = entry.amount
+                        if entry_amount == 0:
+                            entry_amount = self.get_entry_amount(entry.work_entry_type_id.code, (fortnight_amount*2), payslip, entry.number_of_hours)
+                        
+                        other_incomes += entry_amount
                         if entry.work_entry_type_id.name not in incomes_name:
                             incomes_name.append('Horas')
                             incomes_name.append(entry.work_entry_type_id.name)
                         incomes.append({'rule_name': 'Horas', 'amount': entry.number_of_hours})
-                        incomes.append({'rule_name': entry.work_entry_type_id.name, 'amount': entry.amount})
+                        incomes.append({'rule_name': entry.work_entry_type_id.name, 'amount': entry_amount})
 
-            if fortnight_amount == 0:
+            if not payslip.worked_days_line_ids:
                 line_id = payslip.line_ids.filtered(lambda line: line.salary_rule_id.code == 'BASIC')
                 if line_id:
                     fortnight_amount = line_id.total
+
 
             for line in payslip.line_ids:
                 if line.category_id.code == 'ALW':
@@ -205,3 +219,100 @@ class employeePayslipXlsx(models.AbstractModel):
             departments_dict[department_name]['employees'].append(employee_vals)
 
         return {'department_data': departments_dict, 'deductions_name': deductions_name, 'incomes_name': incomes_name, 'payslip_name': payslip_name}
+
+    def get_historical_salary(self, employee, date):
+        fortnight_amount = 0.0
+        if not employee or not date:
+            return fortnight_amount
+
+        target_date = fields.Date.to_date(date)
+
+        if employee.historical_salaries_ids:
+            lines = employee.historical_salaries_ids.sorted(
+                key=lambda l: l.end_date_payroll or py_date.max
+            )
+
+            for line in lines:
+                # Evalúa que la fecha de la planilla esté entre start_date y end_date_payroll
+                if (
+                    line.start_date
+                    and line.end_date_payroll
+                    and line.start_date <= target_date <= line.end_date_payroll
+                ):
+                    fortnight_amount = line.amount / 2.0
+                    break
+        return fortnight_amount
+
+    def get_entry_amount(self, code, wage, payslip, hours):
+        company = self.env.user.company_id
+        precision = company.currency_id.decimal_places or 2
+        rounding = company.currency_id.rounding
+        amount_days = 0.0
+        hours_amount = (wage / 30 / 8)
+        if code == 'OVERTIME':
+            hours_extra = hours_amount * 1.25
+            raw_total = hours_extra * hours
+            clean_total = round(raw_total, 6)
+            amount_days = float_round(clean_total, precision_rounding=rounding)
+
+        elif code == 'OVERTIME50':
+            hours_extra = hours_amount * 1.50
+            raw_total = hours_extra * hours
+            clean_total = round(raw_total, 6)
+            amount_days = float_round(clean_total, precision_rounding=rounding)
+
+        elif code == 'OVERTIME75':
+            hours_extra = hours_extra * 1.75
+            raw_total = hours_extra * hours
+            clean_total = round(raw_total, 6)
+            amount_days = float_round(clean_total, precision_rounding=rounding)
+
+        elif code == 'WORK100':
+            date_from = payslip.date_from
+            date_to = payslip.date_to
+
+            contract_start = payslip.employee_id.contract_date_start
+            contract_end = payslip.employee_id.contract_date_end
+
+            # Por defecto, salario completo
+            amount_days = payslip.employee_id.contract_wage
+            if payslip.employee_id.historical_salaries_ids:
+                salary_historical = self.get_historical_salary(payslip.employee_id,worked_days.payslip_id.date_to)
+                if salary_historical > 0:
+                    amount_days = salary_historical
+
+            # Verificar si el inicio o final del contrato
+            # están dentro del período de la nómina
+            contract_affects_period = (
+                (contract_start and date_from <= contract_start <= date_to)
+                or
+                (contract_end and date_from <= contract_end <= date_to)
+            )
+
+            if contract_affects_period:
+
+                # Fecha desde la que se debe pagar
+                payment_start = max(
+                    date_from,
+                    contract_start
+                ) if contract_start else date_from
+
+                # Fecha hasta la que se debe pagar
+                payment_end = min(
+                    date_to,
+                    contract_end
+                ) if contract_end else date_to
+                
+                #Si el dia final tiene 31 dias restar un dia
+                if payment_end.day == 31:
+                    payment_end = payment_end - timedelta(days=1)
+
+                # Días trabajados, incluyendo ambos días
+                days_worked = (payment_end - payment_start).days + 1
+
+                # Salario diario usando 30 días
+                daily_amount = (payslip.employee_id.contract_wage * 2) / 30
+
+                # Salario proporcional
+                amount_days = float_round((daily_amount * days_worked), precision_rounding=rounding)
+        return amount_days
