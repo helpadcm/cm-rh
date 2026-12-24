@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_recepcion_cm" model="report.paperformat">
+        <field name="name">Formato Acuse Recepción CM</field>
+        <field name="default" eval="False"/>
+        <field name="format">Letter</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">12</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="report_recepcion_base_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.basic_layout">
+                    <t t-set="emp" t-value="doc.employee_id"/>
+                    <t t-set="identidad" t-value="emp.identification_id or ''"/>
+                    <t t-set="num_empleado" t-value="emp.barcode or ''"/>
+                    <t t-set="dept_ubicacion" t-value="emp.department_id.name or ''"/>
+                    <t t-set="logo_src" t-value="doc._get_logo_cm_data_uri()"/>
+                    <t t-set="es_uniforme" t-value="report_tipo == 'uniforme'"/>
+                    <t t-set="titulo_doc"
+                       t-value="es_uniforme and 'ACUSE DE RECEPCIÓN DE ACTIVOS' or 'ACUSE DE RECEPCIÓN EPP'"/>
+                    <t t-set="subtitulo_doc"
+                       t-value="es_uniforme and 'ACUSE DE RECEPCIÓN DE ACTIVOS' or 'ACUSE DE RECEPCIÓN EPP'"/>
+                    <t t-set="etiqueta_constancia"
+                       t-value="es_uniforme and 'recepción de los activos' or 'recepción EPP'"/>
+                    <t t-set="llave_lines"
+                       t-value="not es_uniforme and doc.llave_line_ids or doc.env['hr.recepcion.activo.llave.line']"/>
+                    <t t-set="epp_lines"
+                       t-value="doc.line_ids.filtered(lambda l: (l.tipo or '').strip().lower() == 'epp' or (l.product_id and 'is_epp' in l.product_id._fields and l.product_id.is_epp))"/>
+                    <t t-set="report_lines"
+                       t-value="es_uniforme and doc.line_ids.filtered(lambda l: (l.tipo or '').strip().lower() == 'uniforme' or (l.product_id and 'is_uniforme' in l.product_id._fields and l.product_id.is_uniforme)) or epp_lines"/>
+                    <t t-set="mostrar_tabla_activos"
+                       t-value="es_uniforme or bool(epp_lines) or not bool(llave_lines)"/>
+
+                    <div class="page" style="font-family: 'Liberation Sans', Arial, sans-serif; color: #111111; font-size: 13.5px; line-height: 1.45; width: 100%; box-sizing: border-box; margin-top: 0; padding-top: 0;">
+                        <!-- Encabezado superior con recuadro en 2 columnas -->
+                        <table style="width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #444444; margin-top: 0; margin-bottom: 34px;">
+                            <tr>
+                                <td style="width: 55%; border: 1px solid #444444; padding: 20px 14px; text-align: center; vertical-align: middle; font-weight: bold; font-size: 13.5px; color: #333333; letter-spacing: 0.2px;">
+                                    <t t-esc="titulo_doc"/>
+                                </td>
+                                <td style="width: 45%; border: 1px solid #444444; padding: 10px 14px; text-align: center; vertical-align: middle;">
+                                    <t t-if="logo_src">
+                                        <img t-att-src="logo_src"
+                                             style="max-height: 60px; max-width: 100%; width: auto; height: auto; display: inline-block;"
+                                             alt="CMAirlines"/>
+                                    </t>
+                                    <t t-else="">
+                                        <span style="font-weight: bold; font-size: 18px; color: #2e6b4e;">CMAirlines</span>
+                                    </t>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Título centrado con mayor espacio arriba y abajo -->
+                        <div style="text-align: center; font-weight: bold; font-size: 15.5px; margin: 30px 0 34px 0; letter-spacing: 0.2px;">
+                            <t t-esc="subtitulo_doc"/>
+                        </div>
+
+                        <!-- Tabla de datos generales -->
+                        <table style="width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #b5b5b5; margin-bottom: 22px; font-size: 13.5px;">
+                            <tr>
+                                <td style="width: 30%; border: 1px solid #b5b5b5; padding: 9px 12px; font-weight: bold; vertical-align: top;">
+                                    <div>Nombre del usuario:</div>
+                                    <div style="margin-top: 13px;">Numero de identidad:</div>
+                                    <div style="margin-top: 16px;">Puesto:</div>
+                                    <div style="margin-top: 16px;">Numero de empleado:</div>
+                                </td>
+                                <td style="width: 70%; border: 1px solid #b5b5b5; padding: 9px 12px; vertical-align: top;">
+                                    <div><span t-field="emp.name"/></div>
+                                    <div style="margin-top: 13px;"><t t-esc="identidad"/></div>
+                                    <div style="margin-top: 16px;"><span t-field="emp.job_id.name"/></div>
+                                    <div style="margin-top: 16px;"><t t-esc="num_empleado"/></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="border: 1px solid #b5b5b5; padding: 9px 12px; font-weight: bold; vertical-align: middle;">
+                                    Departamento/Ubicación:
+                                </td>
+                                <td style="border: 1px solid #b5b5b5; padding: 9px 12px; vertical-align: middle;">
+                                    <t t-esc="dept_ubicacion"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="border: 1px solid #b5b5b5; padding: 9px 12px; font-weight: bold; vertical-align: middle;">
+                                    Fecha de recepción:
+                                </td>
+                                <td style="border: 1px solid #b5b5b5; padding: 9px 12px; vertical-align: middle;">
+                                    <span t-field="doc.reception_date"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Tabla de activos (se oculta en EPP si no hay EPP y sí hay llaves) -->
+                        <t t-if="mostrar_tabla_activos">
+                            <table style="width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 35px; font-size: 13px;">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 8%; border: 1.5px solid #000000; padding: 7px 6px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            N.º
+                                        </th>
+                                        <th style="width: 30%; border: 1.5px solid #000000; padding: 7px 8px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Descripción del activo
+                                        </th>
+                                        <th style="width: 11%; border: 1.5px solid #000000; padding: 7px 6px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Talla
+                                        </th>
+                                        <th style="width: 16%; border: 1.5px solid #000000; padding: 7px 6px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Estado
+                                        </th>
+                                        <th style="width: 35%; border: 1.5px solid #000000; padding: 7px 8px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Observaciones
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="seq_num" t-value="0"/>
+                                    <t t-foreach="report_lines" t-as="line">
+                                        <t t-set="seq_num" t-value="seq_num + 1"/>
+                                        <tr>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 6px; text-align: center; vertical-align: middle; word-wrap: break-word;">
+                                                <t t-esc="seq_num"/>
+                                            </td>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 8px; vertical-align: middle; word-wrap: break-word;">
+                                                <t t-esc="line.product_id.display_name or line.tipo or ''"/>
+                                            </td>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 6px; text-align: center; vertical-align: middle; word-wrap: break-word;">
+                                                <t t-esc="line.talla or ''"/>
+                                            </td>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 6px; text-align: center; vertical-align: middle; word-wrap: break-word;">
+                                                <span t-field="line.estado_entrega"/>
+                                            </td>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 8px; vertical-align: middle; word-wrap: break-word;">
+                                                <t t-esc="line.observaciones_recepcion or line.observaciones or ''"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- Sección y tabla de llaves (solo en reporte EPP y si tiene llaves asignadas) -->
+                        <t t-if="not es_uniforme and llave_lines">
+                            <div style="text-align: center; font-weight: bold; font-size: 13.5px; margin: 33px 0 27px 0; letter-spacing: 0.2px;">
+                                ACUSE DE RECEPCION DE LLAVES
+                            </div>
+                            <table style="width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 20px; font-size: 13px;">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 45%; border: 1.5px solid #000000; padding: 7px 8px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Nombre de llave
+                                        </th>
+                                        <th style="width: 30%; border: 1.5px solid #000000; padding: 7px 8px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Estacion
+                                        </th>
+                                        <th style="width: 25%; border: 1.5px solid #000000; padding: 7px 8px; text-align: center; font-weight: bold; font-size: 13px;">
+                                            Estado
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="llave_lines" t-as="llave">
+                                        <tr>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 8px; vertical-align: middle; word-wrap: break-word;">
+                                                <t t-esc="llave.llave_id.display_name or llave.name or ''"/>
+                                            </td>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 8px; text-align: center; vertical-align: middle; word-wrap: break-word;">
+                                                <t t-esc="llave.llave_station or ''"/>
+                                            </td>
+                                            <td style="border: 1.5px solid #000000; padding: 7px 8px; text-align: center; vertical-align: middle; word-wrap: break-word;">
+                                                <span t-field="llave.llave_estado"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- Texto de constancia con un salto adicional antes de la firma -->
+                        <p style="margin: 18px 0 81px 0; font-size: 13.5px; line-height: 1.5; word-wrap: break-word;">
+                            Por medio del presente documento se deja constancia de la <t t-esc="etiqueta_constancia"/> anteriormente
+                            detallados, indicando el estado físico y las condiciones en que son entregados.
+                        </p>
+
+                        <!-- Firma y huella -->
+                        <div style="margin-top: 77px; width: 220px;">
+                            <div style="border-top: 1px solid #333333; padding-top: 6px; font-size: 13px; color: #111111;">
+                                FIRMA y HUELLA
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_recepcion_uniforme_document">
+        <t t-set="report_tipo" t-value="'uniforme'"/>
+        <t t-call="hr_employee_cm.report_recepcion_base_template"/>
+    </template>
+
+    <template id="report_recepcion_epp_document">
+        <t t-set="report_tipo" t-value="'epp'"/>
+        <t t-call="hr_employee_cm.report_recepcion_base_template"/>
+    </template>
+
+    <record id="action_report_recepcion_uniforme_cm" model="ir.actions.report">
+        <field name="name">Acuse de Recepción - Uniforme</field>
+        <field name="model">hr.recepcion.activo</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_employee_cm.report_recepcion_uniforme_document</field>
+        <field name="report_file">hr_employee_cm.report_recepcion_uniforme_document</field>
+        <field name="paperformat_id" ref="paperformat_recepcion_cm"/>
+        <field name="binding_model_id" ref="model_hr_recepcion_activo"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_recepcion_epp_cm" model="ir.actions.report">
+        <field name="name">Acuse de Recepción - EPP</field>
+        <field name="model">hr.recepcion.activo</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_employee_cm.report_recepcion_epp_document</field>
+        <field name="report_file">hr_employee_cm.report_recepcion_epp_document</field>
+        <field name="paperformat_id" ref="paperformat_recepcion_cm"/>
+        <field name="binding_model_id" ref="model_hr_recepcion_activo"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

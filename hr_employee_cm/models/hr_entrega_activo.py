@@ -32,6 +32,16 @@ class HrEntregaActivo(models.Model):
         required=True,
         tracking=True,
     )
+    reception_id = fields.Many2one(
+        comodel_name='hr.recepcion.activo',
+        string='Recepción de Activos',
+        ondelete='set null',
+        copy=False,
+    )
+    reception_count = fields.Integer(
+        string='Recepciones',
+        compute='_compute_reception_count',
+    )
     delivered_by_id = fields.Many2one(
         comodel_name='res.users',
         string='Entregado por',
@@ -50,6 +60,16 @@ class HrEntregaActivo(models.Model):
         default=fields.Date.context_today,
         required=True,
         tracking=True,
+    )
+    omitir_entrega = fields.Boolean(
+        string='Omitir entrega',
+        default=False,
+        tracking=True,
+    )
+    llave_line_ids = fields.One2many(
+        comodel_name='hr.entrega.activo.llave.line',
+        inverse_name='entrega_id',
+        string='Llaves',
     )
     picking_id = fields.Many2one(
         comodel_name='stock.picking',
@@ -76,6 +96,24 @@ class HrEntregaActivo(models.Model):
     show_debug_deliveries = fields.Boolean(
         compute='_compute_show_debug_deliveries',
     )
+
+    @api.depends('reception_id')
+    def _compute_reception_count(self):
+        for rec in self:
+            rec.reception_count = 1 if rec.reception_id else 0
+
+    def action_ver_recepcion(self):
+        self.ensure_one()
+        if not self.reception_id:
+            return False
+        return {
+            'name': 'Recepción de Activos',
+            'type': 'ir.actions.act_window',
+            'res_model': 'hr.recepcion.activo',
+            'res_id': self.reception_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
 
     def _user_is_activos_th_admin(self):
         user = self.env.user
@@ -125,14 +163,20 @@ class HrEntregaActivo(models.Model):
             return f'Entrega de activos mediante número-{correlativo}'
         return f'Entrega de activos mediante número-{raw_name}'
 
+    def _next_sequence_name(self):
+        return (
+            self.env['ir.sequence'].next_by_code('hr.entrega.activo')
+            or 'Nuevo'
+        )
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if not vals.get('name') or vals.get('name') in ('New', 'Nuevo'):
-                vals['name'] = (
-                    self.env['ir.sequence'].next_by_code('hr.entrega.activo')
-                    or 'Nuevo'
-                )
+            if vals.get('state') == 'delivered':
+                if not vals.get('name') or vals.get('name') in ('New', 'Nuevo'):
+                    vals['name'] = self._next_sequence_name()
+            else:
+                vals['name'] = 'Nuevo'
         return super().create(vals_list)
 
     def _get_picking_type(self, location=False):
@@ -264,7 +308,9 @@ class HrEntregaActivo(models.Model):
             return
 
         seen_in_delivery = set()
-        existing_product_ids = set(self.employee_id.indumentaria_line_ids.mapped('product_id').ids)
+        existing_product_ids = set(
+            self.employee_id.indumentaria_line_ids.filtered(lambda l: l.product_id).mapped('product_id').ids
+        )
         emp_name = self.employee_id.name or ''
 
         for line in self.line_ids:
@@ -282,12 +328,13 @@ class HrEntregaActivo(models.Model):
         if not self.employee_id or not self.line_ids:
             return
 
-        IndLine = self.env['hr.employee.indumentaria.line']
+        IndLine = self.env['hr.employee.indumentaria.line'].sudo()
         delivery_dt = self.delivery_date or fields.Date.context_today(self)
 
         for line in self.line_ids:
             vals = {
                 'employee_id': self.employee_id.id,
+                'entrega_id': self.id,
                 'location_id': line.location_id.id if line.location_id else False,
                 'tipo_activo': line.tipo_activo,
                 'product_id': line.product_id.id,
@@ -299,82 +346,166 @@ class HrEntregaActivo(models.Model):
             }
             IndLine.create(vals)
 
-    def _build_report_action_for_entrega(self):
+    def _registrar_entrega_llave(self):
         self.ensure_one()
-        delivered_lines = self.line_ids
-        has_uniforme = any(l.tipo_activo == 'uniforme' for l in delivered_lines)
-        has_epp = any(l.tipo_activo == 'epp' for l in delivered_lines)
+        self.flush_recordset(['llave_line_ids'])
+        if not self.llave_line_ids:
+            return self.env['hr.llave.activo']
 
+        delivery_dt = self.delivery_date or fields.Date.context_today(self)
+        qty_to_deliver = 1
+        llaves_procesadas = self.env['hr.llave.activo']
+        History = self.env['hr.llave.activo.history'].sudo()
+        IndLine = self.env['hr.employee.indumentaria.line'].sudo()
+
+        for llave_line in self.llave_line_ids:
+            llave = llave_line.llave_id
+            if not llave:
+                continue
+
+            current_qty = llave.quantity or 0
+            if current_qty < qty_to_deliver:
+                raise UserError(
+                    f"No hay suficiente cantidad disponible de la llave '{llave.display_name}'. "
+                    f"Disponible: {current_qty}, requerido: {qty_to_deliver}."
+                )
+
+            new_qty = current_qty - qty_to_deliver
+
+            History.create({
+                'llave_id': llave.id,
+                'employee_id': self.employee_id.id,
+                'quantity': qty_to_deliver,
+                'delivery_date': delivery_dt,
+            })
+
+            llave.sudo().write({
+                'quantity': new_qty,
+                'state': 'assigned',
+            })
+
+            IndLine.create({
+                'employee_id': self.employee_id.id,
+                'entrega_id': self.id,
+                'tipo_activo': 'llave',
+                'llave_id': llave.id,
+                'quantity': float(qty_to_deliver),
+                'fecha_entrega': delivery_dt,
+                'observaciones': self.observaciones or '',
+                'state': 'delivered',
+            })
+
+            llaves_procesadas |= llave
+
+        return llaves_procesadas
+
+    def _employee_has_assigned_keys(self):
+        self.ensure_one()
+        if not self.employee_id:
+            return False
+        assigned_lines = self.employee_id.indumentaria_line_ids.filtered(
+            lambda l: l.tipo_activo == 'llave' and l.llave_id and l.state != 'returned'
+        )
+        return bool(assigned_lines)
+
+    def _build_report_action_for_tipo(self, tipo_activo):
+        self.ensure_one()
+        if not self.employee_id:
+            return False
+        if self.state != 'delivered':
+            self._validate_no_duplicate_products()
+            self._sync_lines_to_employee()
+
+        filtered_lines = self.line_ids.filtered(lambda l: l.tipo_activo == tipo_activo)
+        has_keys_for_epp = tipo_activo == 'epp' and self._employee_has_assigned_keys()
+
+        if not filtered_lines and not has_keys_for_epp:
+            if tipo_activo == 'uniforme':
+                raise UserError('Esta entrega no contiene artículos de tipo Uniforme.')
+            raise UserError(
+                'Esta entrega no contiene artículos de tipo EPP ni el empleado tiene llaves asignadas.'
+            )
+
+        product_ids = filtered_lines.mapped('product_id').ids
         ctx = dict(
             self.env.context,
+            from_entrega_activo=True,
             entrega_id=self.id,
-            entrega_line_ids=delivered_lines.ids,
-            uniforme_line_ids=delivered_lines.filtered(lambda l: l.tipo_activo == 'uniforme').ids,
-            epp_line_ids=delivered_lines.filtered(lambda l: l.tipo_activo == 'epp').ids,
-            uniforme_product_ids=delivered_lines.filtered(lambda l: l.tipo_activo == 'uniforme').mapped('product_id').ids,
-            epp_product_ids=delivered_lines.filtered(lambda l: l.tipo_activo == 'epp').mapped('product_id').ids,
+            entrega_line_ids=filtered_lines.ids,
+            uniforme_line_ids=filtered_lines.ids if tipo_activo == 'uniforme' else [],
+            epp_line_ids=filtered_lines.ids if tipo_activo == 'epp' else [],
+            uniforme_product_ids=product_ids if tipo_activo == 'uniforme' else [],
+            epp_product_ids=product_ids if tipo_activo == 'epp' else [],
         )
 
-        report_uniforme = (
-            self.env.ref('hr_employee_cm.action_report_indumentaria_cm', raise_if_not_found=False)
-            if has_uniforme
-            else False
+        report_xml_id = (
+            'hr_employee_cm.action_report_indumentaria_cm'
+            if tipo_activo == 'uniforme'
+            else 'hr_employee_cm.action_report_epp_cm'
         )
-        report_epp = (
-            self.env.ref('hr_employee_cm.action_report_epp_cm', raise_if_not_found=False)
-            if has_epp
-            else False
-        )
-
-        actions = []
-        if report_uniforme:
-            actions.append(report_uniforme.with_context(ctx).report_action(self.employee_id))
-        if report_epp:
-            actions.append(report_epp.with_context(ctx).report_action(self.employee_id))
-
-        if not actions:
+        report = self.env.ref(report_xml_id, raise_if_not_found=False)
+        if not report:
             return False
+        return report.with_context(ctx).report_action(self.employee_id)
 
-        current_action = actions[-1]
-        for prev_action in reversed(actions[:-1]):
-            prev_action['next'] = current_action
-            current_action = prev_action
+    def action_deliver_uniforme(self):
+        self.ensure_one()
+        return self._build_report_action_for_tipo('uniforme')
 
-        return current_action
+    def action_deliver_epp(self):
+        self.ensure_one()
+        return self._build_report_action_for_tipo('epp')
+
+    def action_deliver_indumentaria(self):
+        self.ensure_one()
+        if any(l.tipo_activo == 'uniforme' for l in self.line_ids):
+            return self.action_deliver_uniforme()
+        if any(l.tipo_activo == 'epp' for l in self.line_ids) or self._employee_has_assigned_keys():
+            return self.action_deliver_epp()
+        return False
 
     def action_marcar_entregado(self):
         for rec in self:
             rec.ensure_one()
+            rec.flush_recordset()
+            if not rec.employee_id:
+                raise UserError('Debe seleccionar un empleado antes de confirmar la entrega.')
             if not rec.employee_id.active:
                 raise UserError(
                     'No se puede procesar la entrega de activos a un empleado archivado.'
                 )
-            if not rec.line_ids:
+            if not rec.line_ids and not rec.llave_line_ids:
                 raise UserError(
-                    'Debe agregar al menos un activo antes de confirmar la entrega.'
+                    'Debe agregar al menos un activo o seleccionar una llave antes de confirmar la entrega.'
                 )
-            if any(not line.location_id for line in rec.line_ids):
+            if rec.line_ids and any(not line.location_id for line in rec.line_ids):
                 raise UserError(
                     'Debe seleccionar una ubicación de origen en todas las líneas antes de confirmar la entrega.'
                 )
 
             rec._validate_no_duplicate_products()
-            pickings = rec._create_inventory_picking()
-            rec._sync_lines_to_employee()
-            rec.write({'state': 'delivered'})
-            picking_names = ', '.join(pickings.mapped('name')) if pickings else ''
-            rec.message_post(
-                body=f'Marcado como Entregado. Entrega(s) generada(s) en Inventario ({picking_names}).'
-            )
+            for line in rec.line_ids:
+                line._check_user_allowed_location()
 
-    def action_deliver_indumentaria(self):
-        self.ensure_one()
-        if not self.employee_id:
-            return
-        if self.state != 'delivered':
-            self._validate_no_duplicate_products()
-            self._sync_lines_to_employee()
-        return self._build_report_action_for_entrega()
+            if not rec.name or rec.name in ('New', 'Nuevo'):
+                rec.write({'name': rec._next_sequence_name()})
+
+            if rec.omitir_entrega:
+                rec._sync_lines_to_employee()
+                rec._registrar_entrega_llave()
+                rec.write({'state': 'delivered'})
+                rec.message_post(
+                    body='Marcado como Entregado (se omitió la orden de entrega en Inventario).'
+                )
+            else:
+                pickings = rec._create_inventory_picking()
+                rec._sync_lines_to_employee()
+                rec._registrar_entrega_llave()
+                rec.write({'state': 'delivered'})
+                picking_names = ', '.join(pickings.mapped('name')) if pickings else ''
+                rec.message_post(
+                    body=f'Marcado como Entregado. Entrega(s) generada(s) en Inventario ({picking_names}).'
+                )
 
     def action_ver_picking(self):
         self.ensure_one()
@@ -413,6 +544,28 @@ class HrEntregaActivo(models.Model):
         }
 
 
+class HrEntregaActivoLlaveLine(models.Model):
+    _name = 'hr.entrega.activo.llave.line'
+    _description = 'Línea de Llaves en Entrega de Activos'
+
+    entrega_id = fields.Many2one(
+        comodel_name='hr.entrega.activo',
+        string='Entrega',
+        ondelete='cascade',
+        required=True,
+    )
+    llave_id = fields.Many2one(
+        comodel_name='hr.llave.activo',
+        string='Nombre de llave',
+        required=True,
+    )
+    llave_station = fields.Char(
+        string='Estación',
+        related='llave_id.station',
+        readonly=True,
+    )
+
+
 class HrEntregaActivoLine(models.Model):
     _name = 'hr.entrega.activo.line'
     _description = 'Línea de Entrega de Activos'
@@ -423,10 +576,15 @@ class HrEntregaActivoLine(models.Model):
         ondelete='cascade',
         required=True,
     )
+    allowed_location_ids = fields.Many2many(
+        comodel_name='stock.location',
+        compute='_compute_allowed_location_ids',
+        string='Ubicaciones Permitidas',
+    )
     location_id = fields.Many2one(
         comodel_name='stock.location',
         string='Ubicación de origen',
-        domain="[('usage', '=', 'internal')]",
+        domain="[('id', 'in', allowed_location_ids)]",
         required=True,
     )
     tipo_activo = fields.Selection(
@@ -449,6 +607,41 @@ class HrEntregaActivoLine(models.Model):
         required=True,
         domain="[('id', 'in', allowed_product_ids)]",
     )
+
+    @api.depends('entrega_id.delivered_by_id', 'entrega_id.create_uid')
+    def _compute_allowed_location_ids(self):
+        Location = self.env['stock.location'].sudo()
+        internal_locations = Location.search([('usage', '=', 'internal')])
+        for line in self:
+            actor_user = (
+                line.entrega_id.delivered_by_id
+                or line.entrega_id.create_uid
+                or self.env.user
+            )
+            allowed_company_ids = set(actor_user.company_ids.ids)
+            # Modo estricto: solo ubicaciones donde actor_user esté explícitamente en allowed_user_ids
+            allowed = internal_locations.filtered(
+                lambda loc: (
+                    (not loc.company_id or loc.company_id.id in allowed_company_ids)
+                    and actor_user in loc.allowed_user_ids
+                )
+            )
+            line.allowed_location_ids = allowed
+
+    def _check_user_allowed_location(self):
+        for line in self:
+            if not line.location_id:
+                continue
+            actor_user = (
+                line.entrega_id.delivered_by_id
+                or line.entrega_id.create_uid
+                or self.env.user
+            )
+            if actor_user not in line.location_id.allowed_user_ids:
+                raise UserError(
+                    f"El usuario '{actor_user.name}' no tiene permiso para usar la ubicación "
+                    f"'{line.location_id.display_name}'."
+                )
 
     @api.depends('tipo_activo', 'location_id')
     def _compute_allowed_product_ids(self):
@@ -516,6 +709,7 @@ class HrEntregaActivoLine(models.Model):
     )
     color = fields.Char(
         string='Color',
+        compute='_compute_color',
         store=True,
     )
     quantity = fields.Float(
@@ -524,8 +718,8 @@ class HrEntregaActivoLine(models.Model):
         required=True,
     )
 
-    @api.onchange('product_id')
-    def _onchange_product_id_color(self):
+    @api.depends('product_id', 'product_id.product_template_attribute_value_ids')
+    def _compute_color(self):
         for line in self:
             color_found = ''
             if line.product_id:

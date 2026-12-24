@@ -7,3 +7,5 @@ from . import employee_exit_survey
 from . import hr_recepcion_activo
 from . import hr_entrega_activo
 from . import product_template
+from . import hr_llave_activo
+from . import stock_location

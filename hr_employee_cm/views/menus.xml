@@ -39,9 +39,11 @@
               parent="menu_employee_interview_category"
               action="action_employee_exit_survey"
               sequence="10"/>
- <!-- MENÚS DE ACTIVOS (ENTREGA / RECEPCIÓN)    -->
+
     <!-- ========================================== -->
-   <menuitem id="menu_hr_activos_root"
+    <!-- MENÚS DE ACTIVOS (ENTREGA / RECEPCIÓN / LLAVES) -->
+    <!-- ========================================== -->
+    <menuitem id="menu_hr_activos_root"
               name="Activos"
               parent="hr.menu_hr_root"
               groups="hr_employee_cm.group_activos_th_user,hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"
@@ -59,4 +61,20 @@
               parent="menu_hr_activos_root"
               action="action_recepcion_activos"
               sequence="20"/>
-</odoo>             
+
+    <menuitem id="menu_llaves_activos"
+              name="Llaves"
+              parent="menu_hr_activos_root"
+              action="action_llaves_activos"
+              sequence="30"/>
+
+    <!-- ========================================== -->
+    <!-- ACCESO DESDE TURNOS DE TRABAJO / EQUIPOS DE TRABAJO -->
+    <!-- ========================================== -->
+    <menuitem id="menu_recepcion_activos_turnos"
+              name="Recepciones Activos"
+              parent="hr_turns_cm.work_teams_root"
+              action="action_recepcion_activos"
+              groups="hr_employee_cm.group_activos_th_user,hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"
+              sequence="10"/>
+</odoo>

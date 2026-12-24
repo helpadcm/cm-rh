@@ -23,22 +23,42 @@
         <field name="arch" type="xml">
             <form string="Recepcion Activos">
                 <header class="d-flex align-items-center justify-content-between">
-                    <button name="action_marcar_recibido"
-                            string="Recibido"
-                            type="object"
-                            class="oe_highlight"
-                            invisible="state == 'received'"/>
+                    <div class="d-flex align-items-center gap-2">
+                        <button name="action_marcar_recibido"
+                                string="Recibido"
+                                type="object"
+                                class="oe_highlight"
+                                invisible="state == 'received'"/>
+                        <button name="action_receive_uniforme"
+                                string="Recibir Uniforme"
+                                type="object"
+                                class="btn-primary"
+                                invisible="state != 'received'"/>
+                        <button name="action_receive_epp"
+                                string="Recibir EPP"
+                                type="object"
+                                class="btn-primary"
+                                invisible="state != 'received'"/>
+                    </div>
                     <field name="state" widget="statusbar" statusbar_visible="draft,received"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box d-flex justify-content-end" name="button_box">
                         <field name="is_developer" invisible="1"/>
-                        <button name="action_ver_recepciones"
-                                string="Recepción"
+                        <field name="picking_count" invisible="1"/>
+                        <button name="action_ver_entregas"
                                 type="object"
-                                class="btn bg-white text-dark border border-secondary px-3 py-1"
+                                class="oe_stat_button"
+                                icon="fa-truck">
+                            <field name="entrega_count" widget="statinfo" string="Entregas"/>
+                        </button>
+                        <button name="action_ver_recepciones"
+                                type="object"
+                                class="oe_stat_button"
                                 icon="fa-inbox"
-                                invisible="not is_developer or not picking_id"/>
+                                invisible="not is_developer or picking_count == 0">
+                            <field name="picking_count" widget="statinfo" string="Recepciones"/>
+                        </button>
                     </div>
                     <group>
                         <group>
@@ -73,9 +93,27 @@
                                     <field name="talla" readonly="1" force_save="1"/>
                                     <field name="color" readonly="1" force_save="1"/>
                                     <field name="cantidad_entregada" string="Cantidad Entregada" readonly="1" force_save="1"/>
-                                    <field name="cantidad_recibida" string="Cantidad recibida" readonly="parent.state == 'received'"/>
+                                    <field name="cantidad_recibida" string="Cantidad recibida"/>
+                                    <field name="estado_entrega" string="Estado de Entrega"/>
                                     <field name="observaciones" string="Observaciones" readonly="1" column_invisible="1" force_save="1"/>
-                                    <field name="observaciones_recepcion" string="Observaciones" readonly="parent.state == 'received'"/>
+                                    <field name="observaciones_recepcion" string="Observaciones"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="LLaves" name="page_llaves">
+                            <field name="llave_line_ids" readonly="state == 'received'">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="llave_id"
+                                        string="Nombre de llave"
+                                        options="{'no_create': True, 'no_create_edit': True}"
+                                        readonly="1"
+                                        force_save="1"/>
+                                    <field name="llave_station"
+                                        string="Estación"
+                                        readonly="1"
+                                        force_save="1"/>
+                                    <field name="llave_estado"
+                                        string="Estado"/>
                                 </list>
                             </field>
                         </page>

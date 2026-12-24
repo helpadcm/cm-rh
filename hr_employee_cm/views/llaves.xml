@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hr_llave_activo_list" model="ir.ui.view">
+        <field name="name">hr.llave.activo.list</field>
+        <field name="model">hr.llave.activo</field>
+        <field name="arch" type="xml">
+            <list string="Llaves">
+                <field name="name" string="Nombre de llave"/>
+                <field name="station" string="Estación"/>
+                <field name="quantity" string="Cantidad"/>
+                <field name="state" string="Estado" widget="badge"
+                       decoration-success="state == 'available'"
+                       decoration-warning="state == 'assigned'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_llave_activo_history_list" model="ir.ui.view">
+        <field name="name">hr.llave.activo.history.list</field>
+        <field name="model">hr.llave.activo.history</field>
+        <field name="arch" type="xml">
+            <list string="Historial de llaves" create="0" delete="0" edit="0">
+                <field name="llave_id"
+                       string="Llave"
+                       readonly="1"
+                       options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                <field name="employee_id"
+                       string="Empleado"
+                       readonly="1"
+                       options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                <field name="delivery_date"
+                       string="Entrega"
+                       readonly="1"/>
+                <field name="received_date"
+                       string="Recibió"
+                       readonly="1"/>
+                <field name="received_by_id"
+                       string="Recibido por"
+                       readonly="1"
+                       options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_llave_activo_history_form" model="ir.ui.view">
+        <field name="name">hr.llave.activo.history.form</field>
+        <field name="model">hr.llave.activo.history</field>
+        <field name="arch" type="xml">
+            <form string="Llave" create="0" delete="0" edit="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="llave_id"
+                                   string="Nombre de llave"
+                                   readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                            <field name="station"
+                                   string="Estación"
+                                   readonly="1"/>
+                            <field name="employee_id"
+                                   string="Empleado"
+                                   readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="quantity"
+                                   string="Cantidad"
+                                   readonly="1"/>
+                            <field name="state"
+                                   string="Estado"
+                                   readonly="1"/>
+                            <field name="delivery_date"
+                                   string="Entrega"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Historial" name="page_historial">
+                            <group>
+                                <group>
+                                    <field name="employee_id"
+                                           string="Empleado"
+                                           readonly="1"
+                                           options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                    <field name="delivery_date"
+                                           string="Entrega"
+                                           readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="received_date"
+                                           string="Recibió"
+                                           readonly="1"/>
+                                    <field name="received_by_id"
+                                           string="Recibido por"
+                                           readonly="1"
+                                           options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hr_llave_activo_form" model="ir.ui.view">
+        <field name="name">hr.llave.activo.form</field>
+        <field name="model">hr.llave.activo</field>
+        <field name="arch" type="xml">
+            <form string="Llave">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_ver_historial_llaves"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-history">
+                            <field name="history_count"
+                                   widget="statinfo"
+                                   string="Historial de entregas"/>
+                        </button>
+                        <button name="action_ver_historial_recepciones_llaves"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-undo">
+                            <field name="reception_history_count"
+                                   widget="statinfo"
+                                   string="Historial de recepciones"/>
+                        </button>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="name"
+                                   string="Nombre de llave"/>
+                            <field name="station"
+                                   string="Estación"/>
+                        </group>
+                        <group>
+                            <field name="quantity"
+                                   string="Cantidad"/>
+                            <field name="state"
+                                   string="Estado"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Historial" name="page_historial">
+                            <field name="history_ids"
+                                   nolabel="1"
+                                   options="{'no_create': True, 'no_delete': True}">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="employee_id"
+                                           string="Empleado"
+                                           readonly="1"
+                                           options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                    <field name="delivery_date"
+                                           string="Entrega"
+                                           readonly="1"/>
+                                    <field name="received_date"
+                                           string="Recibió"/>
+                                    <field name="received_by_id"
+                                           string="Recibido por"
+                                           options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_llaves_activos" model="ir.actions.act_window">
+        <field name="name">Llaves</field>
+        <field name="res_model">hr.llave.activo</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_hr_llave_activo_list"/>
+        <field name="domain">[]</field>
+    </record>
+
+</odoo>

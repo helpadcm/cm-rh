@@ -29,11 +29,18 @@
                             type="object"
                             class="oe_highlight"
                             invisible="state == 'delivered'"/>
-                    <button name="action_deliver_indumentaria"
-                            string="Entregar Indumentaria"
+                    <button name="action_deliver_uniforme"
+                            string="Entregar Uniforme"
                             type="object"
                             class="btn-primary"
                             data-hotkey="q"
+                            invisible="state != 'delivered'"
+                            groups="hr.group_hr_user,base.group_system"/>
+                    <button name="action_deliver_epp"
+                            string="Entregar EPP"
+                            type="object"
+                            class="btn-primary"
+                            data-hotkey="w"
                             invisible="state != 'delivered'"
                             groups="hr.group_hr_user,base.group_system"/>
                     <field name="state"
@@ -43,13 +50,21 @@
                 </header>
                 <sheet>
                     <field name="show_debug_deliveries" invisible="1"/>
+                    <field name="reception_count" invisible="1"/>
                     <div class="oe_button_box"
-                         name="button_box"
-                         invisible="not show_debug_deliveries">
+                         name="button_box">
+                        <button name="action_ver_recepcion"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="1">
+                            <field name="reception_count" widget="statinfo" string="Orden de recepción"/>
+                        </button>
                         <button name="action_ver_picking"
                                 type="object"
                                 class="oe_stat_button"
-                                icon="fa-truck">
+                                icon="fa-truck"
+                                invisible="not show_debug_deliveries">
                             <field name="picking_count" widget="statinfo" string="Entregas"/>
                         </button>
                     </div>
@@ -64,6 +79,10 @@
                                    string="Entregado por"
                                    options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"
                                    readonly="1"/>
+                            <field name="omitir_entrega"
+                                   string="Omitir entrega"
+                                   readonly="state == 'delivered'"
+                                   groups="hr_employee_cm.group_activos_th_th_user,hr_employee_cm.group_activos_th_admin"/>
                         </group>
                         <group>
                             <field name="delivery_date"
@@ -78,7 +97,8 @@
                     <notebook>
                         <page string="Activos" name="page_activos">
                             <field name="line_ids" nolabel="1" readonly="state == 'delivered'">
-                                <list editable="bottom">
+                                <list editable="bottom" create="1" delete="1">
+                                    <field name="allowed_location_ids" column_invisible="1"/>
                                     <field name="allowed_product_ids" column_invisible="1"/>
                                     <field name="location_id"
                                            string="Ubicación de origen"
@@ -90,6 +110,19 @@
                                     <field name="talla" string="Talla" readonly="1"/>
                                     <field name="color" string="Color" readonly="1"/>
                                     <field name="quantity" string="Cantidad Entregada"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Llaves" name="page_llaves">
+                            <field name="llave_line_ids" nolabel="1" readonly="state == 'delivered'">
+                                <list editable="bottom" create="1" delete="1">
+                                    <field name="llave_id"
+                                           string="Nombre de llave"
+                                           domain="[('state', '=', 'available'), ('quantity', '>', 0)]"
+                                           options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                    <field name="llave_station"
+                                           string="Estación"
+                                           readonly="1"/>
                                 </list>
                             </field>
                         </page>

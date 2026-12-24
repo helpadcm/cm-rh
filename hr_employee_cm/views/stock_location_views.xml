@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_location_form_inherit_allowed_users_cm" model="ir.ui.view">
+        <field name="name">stock.location.form.inherit.allowed.users.cm</field>
+        <field name="model">stock.location</field>
+        <field name="inherit_id" ref="stock.view_location_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='replenish_location']" position="after">
+                <field name="allowed_user_ids"
+                       string="Usuarios permitidos"
+                       widget="many2many_tags"
+                       options="{'no_create': True, 'no_create_edit': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -9,6 +9,13 @@ class HrEmployeeIndumentariaLine(models.Model):
 
     employee_id = fields.Many2one('hr.employee', string='Empleado', required=True, ondelete='cascade')
 
+    entrega_id = fields.Many2one(
+        'hr.entrega.activo',
+        string='Entrega',
+        ondelete='set null',
+        index=True,
+    )
+
     location_id = fields.Many2one(
         'stock.location',
         string='Ubicación de origen',
@@ -17,7 +24,8 @@ class HrEmployeeIndumentariaLine(models.Model):
 
     tipo_activo = fields.Selection([
         ('uniforme', 'Uniforme'),
-        ('epp', 'EPP')
+        ('epp', 'EPP'),
+        ('llave', 'Llave'),
     ], string='Tipo de Activo', required=True, default='uniforme')
 
     allowed_product_ids = fields.Many2many(
@@ -29,9 +37,32 @@ class HrEmployeeIndumentariaLine(models.Model):
     product_id = fields.Many2one(
         'product.product',
         string='Artículo',
-        required=True,
+        required=False,
         domain="[('id', 'in', allowed_product_ids)]"
     )
+
+    llave_id = fields.Many2one(
+        'hr.llave.activo',
+        string='Llave'
+    )
+
+    articulo_display = fields.Char(
+        string='Artículo',
+        compute='_compute_articulo_display',
+        store=True
+    )
+
+    @api.depends('tipo_activo', 'product_id', 'product_id.name', 'llave_id', 'llave_id.name')
+    def _compute_articulo_display(self):
+        for line in self:
+            if line.tipo_activo == 'llave' and line.llave_id:
+                line.articulo_display = line.llave_id.name
+            elif line.product_id:
+                line.articulo_display = line.product_id.display_name
+            elif line.llave_id:
+                line.articulo_display = line.llave_id.name
+            else:
+                line.articulo_display = False
 
     @api.depends('tipo_activo', 'location_id')
     def _compute_allowed_product_ids(self):
@@ -128,7 +159,8 @@ class HrEmployeeIndumentariaLine(models.Model):
 
     state = fields.Selection([
         ('draft', 'Pendiente de Entrega'),
-        ('delivered', 'Entregado')
+        ('delivered', 'Entregado'),
+        ('returned', 'Devuelto')
     ], string='Estado', default='draft', tracking=True)
 
 
