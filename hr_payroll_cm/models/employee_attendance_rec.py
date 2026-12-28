@@ -283,8 +283,7 @@ class lineAttendanceRecords(models.Model):
                 else:
                     oh_value = 8
                 self.ordinary_hours = oh_value
-                if self.total_hours > 0:
-                    self.extra_hours = self.total_hours - self.ordinary_hours
+                self.extra_hours = max(self.total_hours - self.ordinary_hours, 0)
 
     @api.onchange('check_type')
     def calculate_data(self):
