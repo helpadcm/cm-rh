@@ -97,6 +97,7 @@ class expensesRequest(models.Model):
     process_id = fields.Many2one('crossovered.activity', string="Proceso",tracking=True)
     process_ids = fields.Many2many('crossovered.activity',string="Procesos permitidos")
     limit_date = fields.Date(string="Fecha limite de liquidacion",compute="_calculate_limit_date")
+    notification_sent = fields.Boolean(string="Notificacion Enviada")
     omit_settlement = fields.Boolean(string="Omitir liquidacion")
     edit_employee = fields.Boolean(string="Editar Empleado")
     refund_state = fields.Selection([('na','No Aplica'),('without_refund','Sin Reembolsar'),('refunded','Reembolsado')],string="Estado de Reembolso",default="na",tracking=True)
@@ -744,13 +745,13 @@ class expensesRequest(models.Model):
             self.create_report_expenses(with_exception='rejected')
 
     def cron_review_deadline(self):
-        pending_expenses_ids = self.search([('state','=','assigned')])
-        actual_date = (datetime.now() - timedelta(hours=6)).date()
+        pending_expenses_ids = self.search([('state','=','assigned'),('notification_sent','=',False)])
+        actual_date = self.get_local_datetime(datetime.now()).date()
         for exp in pending_expenses_ids:
             expense_sheet_id = self.env['expenses.sheet.request'].search([('request_id','=',exp.id)])
             if actual_date > exp.limit_date and not expense_sheet_id:
                 for_user = exp.assign_to_id.name
-                email_to = 'legalrh@cmairlines.com'
+                email_to = 'legalrh@cmairlines.com,kcastellanos@cmairlines.com'
                 message_txt = f"""El empleado {for_user} no ha realizado su liquidacion de viaticos con fecha limite {exp.limit_date.strftime('%d/%m/%Y')}."""
                 subject = f'Liquidacion de viaticos no realizada'
                 
@@ -804,12 +805,16 @@ class expensesRequest(models.Model):
                         </table>
                 """.format(message=message_txt)
 
+                email_cc = exp.assign_to_id.user_id.login + ',' + exp.boss_id.user_id.login
+
                 mail_values = {
                     'body_html': body,
                     'email_to': email_to,
+                    'email_cc': email_cc,
                     'subject': subject,
                 }
                 mail = self.env['mail.mail'].sudo().create(mail_values)
+                exp.notification_sent = True
                 mail.send()
             
     def update_amounts(self):
@@ -829,6 +834,17 @@ class expensesRequest(models.Model):
                     )
                 line.get_total_day()
             exp.calculate_totals()
+
+    def get_local_datetime(self, fecha_dt):
+        if not fecha_dt:
+            return False
+
+        if isinstance(fecha_dt, str):
+            fecha_dt = fields.Datetime.to_datetime(fecha_dt)
+
+        fecha_local = fields.Datetime.context_timestamp(self, fecha_dt)
+
+        return fecha_local.replace(tzinfo=None)
 
 class expensesRequestDetails(models.Model):
     _name = 'cm.expenses.request.details'
