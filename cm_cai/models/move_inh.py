@@ -451,3 +451,19 @@ class movelineInh(models.Model):
                 purchase_tax_id = self.env['account.tax'].search([('type_tax_use','=','purchase'),('company_id','=',self.company_id.id)])
                 if purchase_tax_id:
                     self.tax_ids = [(6, 0, purchase_tax_id.ids)]
+
+    @api.constrains('account_id', 'display_type')
+    def _check_payable_receivable(self):
+        for line in self:
+            account_type = line.account_id.account_type
+            if line.move_id.is_sale_document(include_receipts=True):
+                if account_type == 'liability_payable':
+                    raise UserError(_("La cuenta %s es de tipo por pagar, pero se está utilizando en una operación de venta.", line.account_id.code))
+                if (line.display_type == 'payment_term') ^ (account_type == 'asset_receivable'):
+                    if line.account_id.code != '105.01':
+                        raise UserError(_("Cualquier apunte contable en una cuenta por cobrar debe tener una fecha límite y viceversa."))
+            if line.move_id.is_purchase_document(include_receipts=True):
+                if account_type == 'asset_receivable':
+                    raise UserError(_("La cuenta %s es de tipo a cobrar, pero se está utilizando en una operación de compra.", line.account_id.code))
+                if (line.display_type == 'payment_term') ^ (account_type == 'liability_payable'):
+                    raise UserError(_("Cualquier apunte contable en una cuenta por pagar debe tener una fecha límite y viceversa."))
