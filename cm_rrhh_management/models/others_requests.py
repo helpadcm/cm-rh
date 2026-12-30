@@ -135,14 +135,23 @@ class othersRequests(models.Model):
 
         if next_state == 'approved':
             if self.tickets_request and self.business_id.code == 'PFLY':
-                self.employee_id.program_to_fly -= self.people_qty
+                qty_ticket = self.people_qty
+                if self.exit_only or self.open_back:
+                    ben_qty = len(self.beneficiary_ids)
+                    qty_ticket = ben_qty / 2
+
+                self.employee_id.program_to_fly -= qty_ticket
             self.send_email(self.business_type)
 
         self.state = next_state
 
     def request_refuse(self):
         if self.tickets_request and self.business_id.code == 'PFLY':
-            self.employee_id.program_to_fly += self.people_qty
+            qty_ticket = self.people_qty
+            if self.exit_only or self.open_back:
+                ben_qty = len(self.beneficiary_ids)
+                qty_ticket = ben_qty / 2
+            self.employee_id.program_to_fly += qty_ticket
         self.state = 'refused'
 
     def validate_to_approve(self):
