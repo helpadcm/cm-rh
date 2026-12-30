@@ -444,6 +444,7 @@
                                     </group>
                                     <group>
                                         <field name="limit_date"/>
+                                        <field name="notification_sent"/>
                                     </group>
                                 </group>
                             </page>

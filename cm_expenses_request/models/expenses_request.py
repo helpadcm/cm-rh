@@ -752,7 +752,7 @@ class expensesRequest(models.Model):
             if actual_date > exp.limit_date and not expense_sheet_id:
                 for_user = exp.assign_to_id.name
                 email_to = 'legalrh@cmairlines.com,kcastellanos@cmairlines.com'
-                message_txt = f"""El empleado {for_user} no ha realizado su liquidacion de viaticos con fecha limite {exp.limit_date.strftime('%d/%m/%Y')}."""
+                message_txt = f"""El empleado <strong>{for_user}</strong> no ha realizado su liquidacion de viaticos con fecha limite <strong>{exp.limit_date.strftime('%d/%m/%Y')}</strong> correspondiente a la solicitud <strong>{exp.name}</strong>.<br></br><br></br>"""
                 subject = f'Liquidacion de viaticos no realizada'
                 
                 body = """
@@ -786,6 +786,9 @@ class expensesRequest(models.Model):
                                                             <td valign="top" style="font-size: 13px;">
                                                                 <div>
                                                                     {message}
+
+                                                                    <strong>Nota:</strong> El incumplimiento en la liquidación de viáticos dentro del plazo establecido podrá dar lugar a la aplicación de las medidas disciplinarias correspondientes.
+                                                                    <br></br><br></br>
                                                                     <br/>Saludos<br/>
                                                                 </div>
                                                             </td>
